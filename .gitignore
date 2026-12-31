@@ -1,0 +1,42 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local raw scRNA-seq datasets (see DATA.md)
+data/
+
+# Local internal working notes and Editorial Manager upload bundle
+docs/
+submission/
+
+# Local figure duplicates & PNG previews (canonical vector PDFs live in manuscript/elsevier_cbc/figures/)
+figures/*.pdf
+figures/*.png
+manuscript/elsevier_cbc/figures/*.png
+!manuscript/elsevier_cbc/figures/GraphicalAbstract.png
+
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.spl
+*.synctex.gz
+*.toc
+
+# OS / IDE clutter
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
