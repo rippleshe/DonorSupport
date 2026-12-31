@@ -62,8 +62,8 @@ def run_synthetic_demo() -> None:
     res = audit_reference_support(adata_ref, adata_q, donor_key="donor", label_key="cell_type", n_hvg=150, n_pcs=15, k_bw=35)
     print("Synthetic AnnData two-axis audit summary:")
     print(pd.crosstab(adata_q.obs["true_type"], adata_q.obs["donorsupport_decision"]))
-    assert adata_q.obs.loc[adata_q.obs["true_type"] == "Type2_Monopoly", "donorsupport_decision"].str.startswith("unsupported-").mean() > 0.85
-    assert (adata_q.obs.loc[adata_q.obs["true_type"] == "Type0", "donorsupport_decision"] == "supported-known").mean() > 0.70
+    assert adata_q.obs.loc[adata_q.obs["true_type"] == "Type2_Monopoly", "donorsupport_decision"].str.startswith("low-support-").mean() > 0.85
+    assert (adata_q.obs.loc[adata_q.obs["true_type"] == "Type0", "donorsupport_decision"] == "supported-putative-known").mean() > 0.70
     assert adata_q.uns["donorsupport"]["decision_schema"] == "four_quadrant"
     print(f"[PASS] AnnData 4-quadrant quickstart verified (LODO threshold={res['threshold']:.3f})")
 

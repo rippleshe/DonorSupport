@@ -77,7 +77,7 @@ def main() -> None:
     ]
     strat_styles = [
         ("D_eff", OI_BLUE, "o", "-", "$D_{\\mathrm{eff}}(x)$ (donor support)", True),
-        ("N_Kish", OI_SLATE, "D", "--", "$N_{\\mathrm{Kish}}(x)$ (cell density)", True),
+        ("N_Kish", OI_SLATE, "D", "--", "$N_{\\mathrm{Kish}}(x)$ (weight ESS)", True),
         ("VoteConf", OI_PURPLE, "^", "-", "VoteConf (query label)", True),
         ("CorrDelta", OI_AMBER, "s", ":", "CorrDelta (SingleR-style)", False),
         ("RandomAbstain", "#7F8C9B", "v", "-.", "Random abstention", False),
@@ -224,8 +224,8 @@ def main() -> None:
     ax_d.set_xlim(59.0, 99.0)
     ax_d.set_ylim(8.0, 89.0)
     ax_d.set_xlabel("Novel-type separation AUROC (%)")
-    ax_d.set_ylabel("Calibrated LODO recall at $\\alpha=10\\%$ (%)")
-    ax_d.set_title("Batch integration trade-off frontier", fontsize=8.4, pad=5.5)
+    ax_d.set_ylabel("Deployed LODO recall at $\\alpha=10\\%$ (%)")
+    ax_d.set_title("Batch integration trade-off (nested LODO)", fontsize=8.3, pad=5.5)
     panel_tag(ax_d, "d", dx=-0.16, dy=1.06)
 
     # ==================================================================

@@ -4,7 +4,7 @@ True Nested Scaling Stability, and Finite-Donor Operating Margin.
 Design (ZERO spaghetti line charts! Full-circle narrative closure back to Baron human4 from Fig. 1a-c):
   Top Row (a-b):
     a: Symmetric 4-Quadrant Real-Cell Decision Plane on held-out Baron human4 (Nested Refit-PCA LODO):
-       Q1 Supported-known | Q2 Donor-supported novel | Q3 Unsupported-known (abstain) | Q4 Unsupported-anomalous (review).
+       Q1 Putative known | Q2 High-diversity candidate anomaly | Q3 Low-support putative known (abstain) | Q4 Low-support anomaly (review).
     b: Cross-Donor Calibration across ALL 34 cleanly stratified donors (5 cohorts) + Positive Clinical Control
        (Lee2020 Healthy 4D ref -> Severe COVID-19 4 severe patients: 60.5% LODO pathology flag vs 8.9% Healthy FPR!).
   Bottom Row (c-e):
@@ -87,8 +87,8 @@ def main() -> None:
     novel = sub_p[sub_p["is_novel"] == 1]
     fpr_c = float(np.mean(known["anomaly_score"] > q_cell) * 100.0)
     fpr_l = float(np.mean(known["anomaly_score"] > q_lodo) * 100.0)
-    rec_q2 = float(np.mean(novel["decision"] == "donor-supported-novel") * 100.0)
-    rec_q4 = float(np.mean(novel["decision"] == "unsupported-anomalous") * 100.0)
+    rec_q2 = float(np.mean(novel["decision"] == "supported-candidate-anomaly") * 100.0)
+    rec_q4 = float(np.mean(novel["decision"] == "low-support-candidate-anomaly") * 100.0)
 
     x_split = (2.0 - 0.95) / (3.05 - 0.95)
     # Soft distinct fills for all 4 quadrants
@@ -112,10 +112,10 @@ def main() -> None:
     ax_a.axhline(q_lodo, color=OI_BLUE, ls="-", lw=1.45, zorder=4)
 
     wb = dict(boxstyle="square,pad=0.08", facecolor="white", edgecolor="none", alpha=0.88)
-    ax_a.text(1.48, 23.6, f"Q4: Unsupported\nanomalous (review, {rec_q4:.1f}%)", ha="center", va="top", fontsize=6.1, fontweight="bold", color=INK)
-    ax_a.text(2.53, 23.6, f"Q2: Donor-supported\nnovel ({rec_q2:.1f}% rec.)", ha="center", va="top", fontsize=6.1, fontweight="bold", color=INK)
-    ax_a.text(1.48, 7.6, "Q3: Unsupported\nknown (abstain)", ha="center", va="bottom", fontsize=5.9, color=INK, bbox=wb, zorder=5)
-    ax_a.text(2.53, 7.6, "Q1: Supported\nknown", ha="center", va="bottom", fontsize=6.0, color=INK, bbox=wb, zorder=5)
+    ax_a.text(1.48, 23.6, f"Q4: Low-support\nanomaly (review, {rec_q4:.1f}%)", ha="center", va="top", fontsize=6.0, fontweight="bold", color=INK)
+    ax_a.text(2.53, 23.6, f"Q2: High-diversity\nanomaly ({rec_q2:.1f}% rec.)", ha="center", va="top", fontsize=6.0, fontweight="bold", color=INK)
+    ax_a.text(1.48, 7.6, "Q3: Low-support\nputative known (abstain)", ha="center", va="bottom", fontsize=5.7, color=INK, bbox=wb, zorder=5)
+    ax_a.text(2.53, 7.6, "Q1: Supported\nputative known", ha="center", va="bottom", fontsize=5.9, color=INK, bbox=wb, zorder=5)
     ax_a.annotate(
         f"LODO $q_{{90}}={q_lodo:.1f}$\n({fpr_l:.1f}% FPR)",
         xy=(2.95, q_lodo), xytext=(3.01, 18.8),
@@ -253,7 +253,7 @@ def main() -> None:
                 zorder=7,
             )
 
-    ax_b.text(2.0, 102.5, "Known-cell FPR (%) across 34 clean donors (dots = donors)", ha="center", va="top", fontsize=6.3, fontweight="bold", color=INK)
+    ax_b.text(2.0, 102.5, "Known-cell / proxy FPR (%) across 34 donors (dots = donors)", ha="center", va="top", fontsize=6.2, fontweight="bold", color=INK)
     ax_b.text(5.03, 103.5, "Severe\nCOVID (%)", ha="center", va="top", fontsize=5.9, fontweight="bold", color=INK)
     ax_b.set_xticks(x)
     ax_b.set_xticklabels([lbl for _, lbl, _ in cohorts_b], fontsize=6.5)
@@ -417,7 +417,7 @@ def main() -> None:
         if not np.isnan(kv):
             ax_e.bar(i + we / 2, kv, width=we, color=OI_TEAL, edgecolor=INK, linewidth=0.50, label="Kang PBMC" if i == 2 else None, zorder=3)
 
-    ax_e.text(0.48, 22.0, "$D \\leq 2$:\n0% pass\n(algebraic)", ha="center", va="center", fontsize=6.1, fontweight="bold", color=INK)
+    ax_e.text(0.48, 23.0, "$D \\leq 2$:\n0% pass\n(empirical;\n$=2$ rare)", ha="center", va="center", fontsize=5.6, fontweight="bold", color=INK)
     ax_e.text(1.80, hca_m[2] + 2.5, f"{hca_m[2]:.0f}%", ha="center", va="bottom", fontsize=5.7, color=INK, bbox=dict(boxstyle="square,pad=0.02", facecolor="white", edgecolor="none", alpha=0.92), zorder=6)
     ax_e.text(2.22, kang_m[2] + 2.0, f"{kang_m[2]:.0f}%", ha="center", va="bottom", fontsize=5.7, color=INK)
     ax_e.set_xticks(xe)

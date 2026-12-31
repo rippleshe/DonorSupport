@@ -135,13 +135,18 @@ def test_two_axis_auditor_and_matched_coverage() -> None:
     aud = TwoAxisNoveltyAuditor(k_score=15, k_bw=35, alpha=0.10, deff_threshold=2.0).fit(Z_ref, d_ref, y_ref)
     res = aud.audit(Z_q)
     dec = res["decisions"]
-    valid_labels = {"supported-known", "donor-supported-novel", "unsupported-known", "unsupported-anomalous"}
+    valid_labels = {
+        "supported-putative-known",
+        "supported-candidate-anomaly",
+        "low-support-putative-known",
+        "low-support-candidate-anomaly",
+    }
     assert set(np.unique(dec).tolist()).issubset(valid_labels), f"Unexpected quadrant labels: {np.unique(dec)}"
     # Exhaustive 4-quadrant partition with zero silent anomaly loss (Q2 + Q4 == is_anomalous)
-    q2_q4 = (dec == "donor-supported-novel") | (dec == "unsupported-anomalous")
+    q2_q4 = (dec == "supported-candidate-anomaly") | (dec == "low-support-candidate-anomaly")
     assert np.array_equal(q2_q4, res["is_anomalous"]), "Q2 + Q4 must match is_anomalous identically"
-    assert np.mean(dec[40:80] == "unsupported-known") > 0.80
-    assert np.mean(dec[:40] == "supported-known") > 0.70
+    assert np.mean(dec[40:80] == "low-support-putative-known") > 0.80
+    assert np.mean(dec[:40] == "supported-putative-known") > 0.70
 
     rc = evaluate_matched_coverage(
         res["anomaly_score"],
@@ -320,7 +325,13 @@ def test_split_donor_pooled_cdf_threshold() -> None:
         X, donors, y, fac
     )
     assert sp_a20.d_cal_ == 6 and np.isfinite(sp_a20.threshold_) and sp_a20.threshold_ > 0.0
-    print("[PASS] SplitDonorCalibrator exact unrounded pooled-CDF threshold boundary verified")
+
+    # Unadjusted Dunn 2023 Pooling CDFs (finite_sample_adjust=False) at alpha = 0.10 -> finite quantile
+    sp_emp = SplitDonorCalibrator(
+        "euclidean_knn", k=10, alpha=0.10, cal_fraction=0.5, seed=7, finite_sample_adjust=False
+    ).fit_from_expression(X, donors, y, fac)
+    assert sp_emp.d_cal_ == 6 and np.isfinite(sp_emp.threshold_) and sp_emp.threshold_ > 0.0
+    print("[PASS] SplitDonorCalibrator exact finite-sample & unadjusted pooled-CDF thresholds verified")
 
 
 def check_latex_hygiene() -> None:
@@ -335,6 +346,11 @@ def check_latex_hygiene() -> None:
 
     main_txt = (ms_dir / "main.tex").read_text(encoding="utf-8")
     supp_txt = (ms_dir / "supplementary.tex").read_text(encoding="utf-8")
+
+    # Guard against stray Markdown syntax inside LaTeX sources
+    for fname, txt in [("main.tex", main_txt), ("supplementary.tex", supp_txt)]:
+        assert "**" not in txt, f"Stray Markdown bold '**' found in {fname}"
+        assert "`" not in txt.replace("``", ""), f"Stray Markdown backtick found in {fname}"
 
     # Verify Supplementary Figures and Tables are first-cited in strict ascending order
     seen_figs: list[int] = []

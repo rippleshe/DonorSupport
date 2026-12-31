@@ -11,10 +11,10 @@ Key architectural contracts:
   - Supports `max_folds` (donor-grouped K-fold CV) so large atlases (D=50..500 donors) avoid O(D)
     SVD refit scaling while keeping zero cross-donor leakage and exact equal-donor weighting.
   - `TwoAxisNoveltyAuditor` emits a symmetric 4-quadrant decision taxonomy:
-      Q1 `supported-known`       (D_eff >= tau_D, score <= q_LODO)
-      Q2 `donor-supported-novel` (D_eff >= tau_D, score >  q_LODO)
-      Q3 `unsupported-known`     (D_eff <  tau_D, score <= q_LODO; abstain on label transfer)
-      Q4 `unsupported-anomalous` (D_eff <  tau_D, score >  q_LODO; candidate novel near monopoly, review)
+      Q1 `supported-putative-known`     (D_eff >= tau_D, score <= q_LODO)
+      Q2 `supported-candidate-anomaly`  (D_eff >= tau_D, score >  q_LODO)
+      Q3 `low-support-putative-known`   (D_eff <  tau_D, score <= q_LODO; abstain on label transfer)
+      Q4 `low-support-candidate-anomaly`(D_eff <  tau_D, score >  q_LODO; low-support anomaly, review)
 """
 
 from __future__ import annotations
@@ -255,14 +255,15 @@ class LODODonorCalibrator:
 
 
 class SplitDonorCalibrator:
-    """Exact finite-sample split-donor hierarchical conformal baseline (Dunn, Wasserman & Ramdas, JASA 2023).
+    """Hierarchical split-donor baseline (Dunn et al., JASA 2023; Lee, Barber & Willett, ACM/IMS JDS 2026).
 
     Splits the D reference donors into D_fit training donors and D_cal calibration donors, fits the
-    embedder and detector strictly on D_fit, evaluates scores on D_cal, and applies the exact unrounded
-    pooled-CDF finite-sample quantile level (D_cal + 1)(1 - alpha) / D_cal over equal-donor-weighted
-    calibration scores. Returns +inf whenever D_cal < 1/alpha - 1, hits the maximum calibration-cell
-    score at D_cal = 1/alpha - 1, and yields a strictly interior threshold for D_cal > 1/alpha - 1
-    (e.g., D_cal >= 10 at alpha = 0.10, or D_cal >= 5 at alpha = 0.20).
+    embedder and detector strictly on D_fit, evaluates scores on D_cal, and computes either:
+      - `finite_sample_adjust=True` (hierarchical split conformal): exact unrounded pooled-CDF
+        finite-sample quantile level (D_cal + 1)(1 - alpha) / D_cal (returns +inf if D_cal < 1/alpha - 1;
+        hits max calibration score at D_cal = 1/alpha - 1; strictly interior for D_cal > 1/alpha - 1).
+      - `finite_sample_adjust=False` (Dunn et al. 2023 empirical Pooling CDFs): unadjusted equal-donor
+        empirical quantile at level 1 - alpha (asymptotic validity, no finite-sample inflation).
     """
 
     def __init__(
@@ -272,12 +273,14 @@ class SplitDonorCalibrator:
         alpha: float = 0.10,
         cal_fraction: float = 0.5,
         seed: int = 42,
+        finite_sample_adjust: bool = True,
     ):
         self.detector_name = detector_name
         self.k = int(k)
         self.alpha = float(alpha)
         self.cal_fraction = float(cal_fraction)
         self.seed = int(seed)
+        self.finite_sample_adjust = bool(finite_sample_adjust)
         self.embedder_ = None
         self.detector_ = None
         self.threshold_: float = np.inf
@@ -289,6 +292,7 @@ class SplitDonorCalibrator:
         donors_ref: np.ndarray,
         y_ref: np.ndarray | None,
         embedder_factory: Callable[[], object],
+        refit_full_after_cal: bool = False,
     ) -> "SplitDonorCalibrator":
         d_arr = np.asarray(donors_ref, dtype=str)
         y_arr = None if y_ref is None else np.asarray(y_ref, dtype=str)
@@ -314,9 +318,16 @@ class SplitDonorCalibrator:
             md = d_cal_arr == d_id
             w_cal[md] = 1.0 / (n_cal_d * max(int(md.sum()), 1))
 
-        # Exact unrounded pooled-CDF finite-sample donor-level conformal level (Dunn et al. 2023)
-        lvl = float((n_cal_d + 1.0) * (1.0 - self.alpha) / n_cal_d)
+        if self.finite_sample_adjust:
+            lvl = float((n_cal_d + 1.0) * (1.0 - self.alpha) / n_cal_d)
+        else:
+            lvl = float(1.0 - self.alpha)
         self.threshold_ = np.inf if lvl > 1.0 else weighted_upper_quantile(s_cal, w_cal, lvl)
+
+        if refit_full_after_cal:
+            self.embedder_ = embedder_factory()
+            Z_full = self.embedder_.fit_transform(X_ref, d_arr)
+            self.detector_ = make_detector(self.detector_name, k=self.k).fit(Z_full, y_arr)
         return self
 
     def score_and_flag_expression(self, X_query: sparse.spmatrix | np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -389,10 +400,10 @@ class TwoAxisNoveltyAuditor:
     """Unified symmetric 4-quadrant open-set auditor pairing Nested LODO calibration with local D_eff(x).
 
     Quadrants:
-      - `supported-known`       (D_eff >= tau_D, score <= q_LODO): confident label transfer.
-      - `donor-supported-novel` (D_eff >= tau_D, score >  q_LODO): high-confidence novel discovery.
-      - `unsupported-known`     (D_eff <  tau_D, score <= q_LODO): monopolized niche; abstain on transfer.
-      - `unsupported-anomalous` (D_eff <  tau_D, score >  q_LODO): candidate novel near monopoly; flag for review.
+      - `supported-putative-known`      (D_eff >= tau_D, score <= q_LODO): high-diversity putative known transfer.
+      - `supported-candidate-anomaly`   (D_eff >= tau_D, score >  q_LODO): high-diversity candidate anomaly.
+      - `low-support-putative-known`    (D_eff <  tau_D, score <= q_LODO): low reference donor support; abstain.
+      - `low-support-candidate-anomaly` (D_eff <  tau_D, score >  q_LODO): low-support candidate anomaly; review.
     """
 
     def __init__(
@@ -461,8 +472,8 @@ class TwoAxisNoveltyAuditor:
         supported = sup["d_eff"] >= self.deff_threshold
         decisions = np.where(
             supported,
-            np.where(is_anom, "donor-supported-novel", "supported-known"),
-            np.where(is_anom, "unsupported-anomalous", "unsupported-known"),
+            np.where(is_anom, "supported-candidate-anomaly", "supported-putative-known"),
+            np.where(is_anom, "low-support-candidate-anomaly", "low-support-putative-known"),
         )
         return {
             "decisions": decisions,

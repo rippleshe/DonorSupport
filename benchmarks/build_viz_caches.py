@@ -73,10 +73,10 @@ def build_two_axis_plane_cache() -> pd.DataFrame:
             q_l = float(res["threshold"])
             fnr_c = float(np.mean(s[~is_nov] > q_c) * 100.0)
             fnr_l = float(np.mean(s[~is_nov] > q_l) * 100.0)
-            fnr_2 = float(np.mean(dec[~is_nov] == "donor-supported-novel") * 100.0)
+            fnr_2 = float(np.mean(dec[~is_nov] == "supported-candidate-anomaly") * 100.0)
             rec_l = float(np.mean(s[is_nov] > q_l) * 100.0)
-            rec_2 = float(np.mean(dec[is_nov] == "donor-supported-novel") * 100.0)
-            rec_q4 = float(np.mean(dec[is_nov] == "unsupported-anomalous") * 100.0)
+            rec_2 = float(np.mean(dec[is_nov] == "supported-candidate-anomaly") * 100.0)
+            rec_q4 = float(np.mean(dec[is_nov] == "low-support-candidate-anomaly") * 100.0)
             uns_k = float(np.mean(de[~is_nov] < 2.0) * 100.0)
             print(
                 f"  {td:7s}: known={(~is_nov).sum():4d} nov={is_nov.sum():3d} | "

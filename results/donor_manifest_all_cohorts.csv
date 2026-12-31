@@ -1,0 +1,53 @@
+cohort,donor_id,n_cells,n_genes,metadata_note
+Baron_Pancreas,human1,1937,20125,
+Baron_Pancreas,human2,1724,20125,
+Baron_Pancreas,human3,3605,20125,
+Baron_Pancreas,human4,1303,20125,
+HCA_Heart_Full,D1,581,26662,Sanger-Cells/Sanger-Nuclei (V2)
+HCA_Heart_Full,D11,1851,26662,Sanger-CD45/Sanger-Cells/Sanger-Nuclei (V3)
+HCA_Heart_Full,D2,1714,26662,Sanger-Nuclei (V2)
+HCA_Heart_Full,D3,999,26662,Sanger-Cells/Sanger-Nuclei (V2)
+HCA_Heart_Full,D4,1144,26662,Sanger-Cells/Sanger-Nuclei (V2)
+HCA_Heart_Full,D5,1161,26662,Sanger-Cells/Sanger-Nuclei (V2)
+HCA_Heart_Full,D6,3009,26662,Sanger-CD45/Sanger-Cells/Sanger-Nuclei (V2/V3)
+HCA_Heart_Full,D7,1386,26662,Sanger-CD45/Sanger-Cells/Sanger-Nuclei (V2)
+HCA_Heart_Full,H2,837,26662,Harvard-Nuclei (V3)
+HCA_Heart_Full,H3,1180,26662,Harvard-Nuclei (V3)
+HCA_Heart_Full,H4,1046,26662,Harvard-Nuclei (V3)
+HCA_Heart_Full,H5,1514,26662,Harvard-Nuclei (V3)
+HCA_Heart_Full,H6,1027,26662,Harvard-Nuclei (V3)
+HCA_Heart_Full,H7,1192,26662,Harvard-Nuclei (V3)
+HCA_Heart_Nuclei,D1,578,26662,Sanger-Nuclei (V2)
+HCA_Heart_Nuclei,D11,500,26662,Sanger-Nuclei (V3)
+HCA_Heart_Nuclei,D2,1714,26662,Sanger-Nuclei (V2)
+HCA_Heart_Nuclei,D3,831,26662,Sanger-Nuclei (V2)
+HCA_Heart_Nuclei,D4,1090,26662,Sanger-Nuclei (V2)
+HCA_Heart_Nuclei,D5,927,26662,Sanger-Nuclei (V2)
+HCA_Heart_Nuclei,D6,572,26662,Sanger-Nuclei (V2)
+HCA_Heart_Nuclei,D7,725,26662,Sanger-Nuclei (V2)
+HCA_Heart_Nuclei,H2,837,26662,Harvard-Nuclei (V3)
+HCA_Heart_Nuclei,H3,1180,26662,Harvard-Nuclei (V3)
+HCA_Heart_Nuclei,H4,1046,26662,Harvard-Nuclei (V3)
+HCA_Heart_Nuclei,H5,1514,26662,Harvard-Nuclei (V3)
+HCA_Heart_Nuclei,H6,1027,26662,Harvard-Nuclei (V3)
+HCA_Heart_Nuclei,H7,1192,26662,Harvard-Nuclei (V3)
+Lee2020_Healthy_PBMC,SW107,4501,4501,Healthy
+Lee2020_Healthy_PBMC,SW115,4788,4501,Healthy
+Lee2020_Healthy_PBMC,SW116,4762,4501,Healthy
+Lee2020_Healthy_PBMC,SW121,4276,4501,Healthy
+Lee2020_Mild_PBMC,SW104,5289,4501,mild COVID-19 patient
+Lee2020_Mild_PBMC,SW113,4187,4501,mild COVID-19 patient
+Lee2020_Mild_PBMC,SW114,4745,4501,mild COVID-19 patient
+Lee2020_Mild_PBMC,SW120,3306,4501,mild COVID-19 patient
+Lee2020_Severe_COVID19,SW103,4699,4501,severe COVID-19 patient
+Lee2020_Severe_COVID19,SW117,1550,4501,severe COVID-19 patient
+Lee2020_Severe_COVID19,SW118,2063,4501,severe COVID-19 patient
+Lee2020_Severe_COVID19,SW119,1370,4501,severe COVID-19 patient
+Kang_PBMC_Control,101,614,6998,
+Kang_PBMC_Control,1015,1904,6998,
+Kang_PBMC_Control,1016,984,6998,
+Kang_PBMC_Control,1039,327,6998,
+Kang_PBMC_Control,107,418,6998,
+Kang_PBMC_Control,1244,1254,6998,
+Kang_PBMC_Control,1256,1431,6998,
+Kang_PBMC_Control,1488,1075,6998,

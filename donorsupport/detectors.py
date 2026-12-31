@@ -16,8 +16,15 @@ And four query-side mapping confidence axes for orthogonal Risk-Coverage compari
 
 from __future__ import annotations
 
+import os
+
 import numpy as np
 from sklearn.neighbors import NearestNeighbors
+
+
+def _sklearn_n_jobs() -> int:
+    """Respect single-thread worker sandboxes (OMP_NUM_THREADS=1) to prevent nested joblib oversubscription."""
+    return 1 if os.environ.get("OMP_NUM_THREADS") == "1" else -1
 
 
 def _torch_gpu_topk(A: np.ndarray, B: np.ndarray, k: int, metric: str = "euclidean") -> tuple[np.ndarray, np.ndarray] | None:
@@ -86,7 +93,7 @@ def _fast_topk_euclidean(
             idx = order
             d2_k = np.take_along_axis(d2, order, axis=1)
         return np.sqrt(d2_k), idx
-    nn = NearestNeighbors(n_neighbors=k_eff, metric="euclidean", n_jobs=-1).fit(B)
+    nn = NearestNeighbors(n_neighbors=k_eff, metric="euclidean", n_jobs=_sklearn_n_jobs()).fit(B)
     return nn.kneighbors(A, n_neighbors=k_eff)
 
 
@@ -117,7 +124,7 @@ def _fast_topk_cosine(
             idx = order
             d_k = np.take_along_axis(d, order, axis=1)
         return d_k, idx
-    nn = NearestNeighbors(n_neighbors=k_eff, metric="cosine", n_jobs=-1).fit(B_u)
+    nn = NearestNeighbors(n_neighbors=k_eff, metric="cosine", n_jobs=_sklearn_n_jobs()).fit(B_u)
     d, idx = nn.kneighbors(A_u, n_neighbors=k_eff)
     return np.maximum(d, 0.0), idx
 

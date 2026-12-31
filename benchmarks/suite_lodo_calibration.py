@@ -234,8 +234,8 @@ def _cal_fold_worker(args: tuple) -> tuple[list[dict], dict, list[dict]]:
         fl_lodo = sc_te > q_l
         dec = np.where(
             supported,
-            np.where(fl_lodo, "donor-supported-novel", "supported-known"),
-            np.where(fl_lodo, "unsupported-anomalous", "unsupported-known"),
+            np.where(fl_lodo, "supported-candidate-anomaly", "supported-putative-known"),
+            np.where(fl_lodo, "low-support-candidate-anomaly", "low-support-putative-known"),
         )
 
         sup_known = is_known & supported
@@ -253,15 +253,15 @@ def _cal_fold_worker(args: tuple) -> tuple[list[dict], dict, list[dict]]:
             "lodo_q": float(q_l),
             "cell_fpr_pct": float(np.mean(fl_cell[is_known]) * 100.0),
             "lodo_fpr_pct": float(np.mean(fl_lodo[is_known]) * 100.0),
-            "two_axis_fpr_all_pct": float(np.mean(dec[is_known] == "donor-supported-novel") * 100.0),
-            "two_axis_fpr_sup_pct": float(np.mean(dec[sup_known] == "donor-supported-novel") * 100.0) if sup_known.any() else float("nan"),
+            "two_axis_fpr_all_pct": float(np.mean(dec[is_known] == "supported-candidate-anomaly") * 100.0),
+            "two_axis_fpr_sup_pct": float(np.mean(dec[sup_known] == "supported-candidate-anomaly") * 100.0) if sup_known.any() else float("nan"),
             "cell_nov_rec_pct": float(np.mean(fl_cell[is_nov]) * 100.0) if has_nov else float("nan"),
             "lodo_nov_rec_pct": float(np.mean(fl_lodo[is_nov]) * 100.0) if has_nov else float("nan"),
-            "two_axis_nov_rec_sup_pct": float(np.mean(dec[sup_nov] == "donor-supported-novel") * 100.0) if (has_nov and sup_nov.any()) else float("nan"),
-            "two_axis_nov_rec_all_pct": float(np.mean(dec[is_nov] == "donor-supported-novel") * 100.0) if has_nov else float("nan"),
-            "q3_unsupported_known_pct": float(np.mean(dec[is_known] == "unsupported-known") * 100.0),
-            "q4_unsupported_anom_known_pct": float(np.mean(dec[is_known] == "unsupported-anomalous") * 100.0),
-            "q4_unsupported_anom_nov_pct": float(np.mean(dec[is_nov] == "unsupported-anomalous") * 100.0) if has_nov else float("nan"),
+            "two_axis_nov_rec_sup_pct": float(np.mean(dec[sup_nov] == "supported-candidate-anomaly") * 100.0) if (has_nov and sup_nov.any()) else float("nan"),
+            "two_axis_nov_rec_all_pct": float(np.mean(dec[is_nov] == "supported-candidate-anomaly") * 100.0) if has_nov else float("nan"),
+            "q3_unsupported_known_pct": float(np.mean(dec[is_known] == "low-support-putative-known") * 100.0),
+            "q4_unsupported_anom_known_pct": float(np.mean(dec[is_known] == "low-support-candidate-anomaly") * 100.0),
+            "q4_unsupported_anom_nov_pct": float(np.mean(dec[is_nov] == "low-support-candidate-anomaly") * 100.0) if has_nov else float("nan"),
             "unsupported_known_pct": float(np.mean(~supported[is_known]) * 100.0),
             "auroc_pct": auroc,
             "known_acc_all_pct": acc_all,

@@ -154,8 +154,8 @@ def main() -> None:
     known = sub_p[sub_p["is_novel"] == 0]
     novel = sub_p[sub_p["is_novel"] == 1]
     fpr_l = float(np.mean(known["anomaly_score"] > q_lodo) * 100.0)
-    rec_q2 = float(np.mean(novel["decision"] == "donor-supported-novel") * 100.0)
-    rec_q4 = float(np.mean(novel["decision"] == "unsupported-anomalous") * 100.0)
+    rec_q2 = float(np.mean(novel["decision"] == "supported-candidate-anomaly") * 100.0)
+    rec_q4 = float(np.mean(novel["decision"] == "low-support-candidate-anomaly") * 100.0)
 
     x_split = (2.0 - 0.95) / (3.05 - 0.95)
     ax3.axhspan(7.2, q_lodo, xmin=0.0, xmax=x_split, color="#F3EFEA", alpha=0.72, zorder=0)
@@ -171,9 +171,9 @@ def main() -> None:
 
     wb = dict(boxstyle="square,pad=0.14", facecolor="white", edgecolor="none", alpha=0.92)
     ax3.text(1.48, 23.7, f"Q4: Review\n({rec_q4:.1f}% rec.)", ha="center", va="top", fontsize=6.9, fontweight="bold", color=INK)
-    ax3.text(2.53, 23.7, f"Q2: Supported novel\n({rec_q2:.1f}% rec.)", ha="center", va="top", fontsize=6.9, fontweight="bold", color=INK)
+    ax3.text(2.53, 23.7, f"Q2: Candidate anomaly\n({rec_q2:.1f}% rec.)", ha="center", va="top", fontsize=6.7, fontweight="bold", color=INK)
     ax3.text(1.48, 7.6, "Q3: Abstain", ha="center", va="bottom", fontsize=6.8, fontweight="bold", color=INK, bbox=wb, zorder=6)
-    ax3.text(2.53, 7.6, "Q1: Known", ha="center", va="bottom", fontsize=6.8, fontweight="bold", color=INK, bbox=wb, zorder=6)
+    ax3.text(2.53, 7.6, "Q1: Putative known", ha="center", va="bottom", fontsize=6.5, fontweight="bold", color=INK, bbox=wb, zorder=6)
     ax3.annotate(
         f"Nested LODO ({fpr_l:.1f}% FPR)\n34-donor median 7.0%",
         xy=(2.98, q_lodo), xytext=(3.01, 18.8),
