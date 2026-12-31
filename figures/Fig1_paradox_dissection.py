@@ -80,10 +80,10 @@ def main() -> None:
         2, 1, figure=fig,
         height_ratios=[1.00, 1.16],
         hspace=0.45,
-        left=0.075, right=0.985, top=0.882, bottom=0.092,
+        left=0.075, right=0.985, top=0.882, bottom=0.095,
     )
     gs_top = outer[0].subgridspec(1, 3, wspace=0.14)
-    gs_bot = outer[1].subgridspec(1, 2, width_ratios=[1.92, 1.0], wspace=0.36)
+    gs_bot = outer[1].subgridspec(1, 2, width_ratios=[1.96, 1.0], wspace=0.42)
 
     # ==================================================================
     # Top Row (a-c): 3-Panel Progressive Real-Cell Filmstrip (Baron beta 2D PCA)
@@ -163,7 +163,7 @@ def main() -> None:
     euc = df_scale[df_scale["detector"] == "euclidean_knn"]
     agg = _donor_mean(euc, ["cohort", "D_ref", "N_ref"], "fpr_known_to_novel_pct")
 
-    gs_heat = gs_bot[0, 0].subgridspec(1, 6, width_ratios=[1.0, 1.0, 1.0, 1.0, 1.0, 0.14], wspace=0.09)
+    gs_heat = gs_bot[0, 0].subgridspec(1, 6, width_ratios=[1.0, 1.0, 1.0, 1.0, 1.0, 0.16], wspace=0.25)
     norm_fpr = TwoSlopeNorm(vmin=4.0, vcenter=10.0, vmax=46.0)
 
     row_labels = ["$D=1$", "$D=3$", "$D=6$", "$D=12$"]
@@ -188,44 +188,48 @@ def main() -> None:
                     mat[d_to_row[dv], c_i] = float(row_df["fpr_known_to_novel_pct"].iloc[0])
 
         cmap_use = CMAP_FPR.copy()
-        cmap_use.set_bad(color="#F1F3F5")
+        cmap_use.set_bad(color="#F4F6F8")
         im_ref = ax_h.imshow(mat, cmap=cmap_use, norm=norm_fpr, aspect="auto")
 
         for r_i in range(4):
             for c_i in range(3):
                 val = mat[r_i, c_i]
                 if np.isnan(val):
-                    ax_h.text(c_i, r_i, "—", ha="center", va="center", fontsize=6.6, color="#9AA3AF")
-                else:
-                    txt_col = "white" if (val >= 28.0 or val <= 5.8) else INK
-                    ax_h.text(
-                        c_i, r_i, f"{val:.1f}",
-                        ha="center", va="center", fontsize=6.3,
-                        fontweight="bold" if r_i == 0 else "normal",
-                        color=txt_col,
-                    )
+                    continue
+                is_dark = (val >= 28.0 or val <= 5.8)
+                txt_col = "white" if is_dark else ("#111111" if r_i == 0 else "#2D3748")
+                ax_h.text(
+                    c_i, r_i, f"{val:.1f}",
+                    ha="center", va="center", fontsize=5.85 if r_i > 0 else 6.0,
+                    fontweight="bold" if r_i == 0 else "normal",
+                    color=txt_col,
+                )
         ax_h.set_xticks(np.arange(3))
-        ax_h.set_xticklabels(x_labs, fontsize=6.3)
-        ax_h.set_xlabel("$N_{\\mathrm{ref}}$", fontsize=7.2, labelpad=2.2)
+        ax_h.set_xticklabels(x_labs, fontsize=6.1)
+        ax_h.tick_params(axis="x", length=2.0, width=0.55, pad=2.0)
+        if b_i == 2:
+            ax_h.set_xlabel("Reference cell budget $N_{\\mathrm{ref}}$", fontsize=7.6, labelpad=4.0)
         ax_h.set_yticks(np.arange(4))
         if b_i == 0:
-            ax_h.set_yticklabels(row_labels, fontsize=7.4)
+            ax_h.set_yticklabels(row_labels, fontsize=7.3)
             ax_h.set_ylabel("Reference donors", fontsize=8.0)
-            panel_tag(ax_h, "d", dx=-0.62, dy=1.10)
+            ax_h.tick_params(axis="y", length=2.5, width=0.60)
+            panel_tag(ax_h, "d", dx=-0.68, dy=1.10)
         else:
             ax_h.set_yticklabels([])
+            ax_h.tick_params(axis="y", left=False)
         ax_h.set_xticks(np.arange(-0.5, 3, 1), minor=True)
         ax_h.set_yticks(np.arange(-0.5, 4, 1), minor=True)
-        ax_h.grid(which="minor", color="white", linestyle="-", linewidth=0.95)
+        ax_h.grid(which="minor", color="white", linestyle="-", linewidth=1.15)
         ax_h.tick_params(which="minor", length=0)
         for sp in ax_h.spines.values():
-            sp.set_edgecolor(INK)
-            sp.set_linewidth(0.70)
-        ax_h.set_title(btitle, fontsize=7.1, pad=4.2)
+            sp.set_edgecolor("#BCC5D0")
+            sp.set_linewidth(0.60)
+        ax_h.set_title(btitle, fontsize=6.9, pad=4.8)
 
     cax = fig.add_subplot(gs_heat[0, 5])
     cb = fig.colorbar(im_ref, cax=cax)
-    style_colorbar(cb, "False-positive novelty rate (%)", ticks=[5, 10, 20, 30, 45], labelpad=2.5)
+    style_colorbar(cb, "False-positive novelty rate (%)", ticks=[5, 10, 20, 30, 45], labelpad=1.8)
 
     # ==================================================================
     # Panel e: Two-Arm Causal Dissection at D=1 Across All 5 Clean Cohorts
