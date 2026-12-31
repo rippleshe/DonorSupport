@@ -2,15 +2,15 @@
 
 **Local effective donor support and donor-stratified calibration for single-cell reference mapping.**
 
-`DonorSupport` (`v0.1.1`) diagnoses and resolves a statistical failure in single-cell reference mapping: **adding more cells at fixed donor count contracts within-donor Euclidean $k$-NN thresholds and inflates cross-donor false-positive novelty rates (FPR)**, while global multi-donor atlases still harbor widespread low local donor support ($D_{\mathrm{eff}}(x) < 2$) and severe single-donor concentration ($D_{\mathrm{eff}}(x) < 1.5$).
+`DonorSupport` (`v0.1.1`) quantifies local donor replication at query time and calibrates open-set novelty thresholds across biological donors. Under transverse inter-donor shift, expanding reference cell counts at a fixed donor count contracts within-donor $k$-nearest-neighbor thresholds and inflates cross-donor false-positive novelty rates (FPR), while multi-donor atlases still contain locally under-replicated compartments ($D_{\mathrm{eff}}(x) < 2$ and $D_{\mathrm{eff}}(x) < 1.5$) behind high classifier accuracy.
 
 ---
 
-## Core Ideas
+## Method Overview
 
-1. **Manifold Contraction Scaling Paradox (Theorem 1 & Corollary 1)**: Under transverse shift between separately profiled biological donors, expanding cell count at fixed donor count shrinks within-donor Euclidean $k$-NN calibration thresholds at an asymptotic upper-bound rate $(k/N_{\mathrm{ref}})^{1/m}$ while cross-donor distances remain bounded away from zero, inflating FPR (or within-stratum proxy FPR on unannotated PBMC) across all 26/26 separately profiled human donors, Euclidean/cosine/Mahalanobis detectors, nonlinear scVI latents, and controlled low-dimensional manifold simulations.
-2. **Local Effective Donor Support ($D_{\mathrm{eff}}(x)$)**: Builds on Hill-2 diversity and Harmony LISI (`korsunsky2019fast`) via a closed-form, scale-invariant adaptive median bandwidth (4.3–9.5$\times$ kernel speedup over vectorized perplexity LISI and 35–79$\times$ over `harmonypy`'s Python loop across all matched outer folds; four-cohort pooled Spearman $\rho = 0.95$). Quantifies realized local donor sampling weights, separates insufficient multi-donor support ($D_{\mathrm{eff}} < 2.0$) from severe single-donor concentration ($D_{\mathrm{eff}} < 1.5$), and complements query label confidence (`VoteConf`, `DistVoteConf`, `EntropyConf`, `CorrDelta`) and geometric density (`InvRadius`).
-3. **Finite-Sample Fixed-Embedding Theory & Four-Quadrant Triage**: Establishes a finite-sample fixed-embedding LODO upper bound ($\mathbb{E}[\mathrm{FPR}_{\mathrm{test}}] \le \alpha + (1-\alpha)/(D+1)$) and pairs donor-isolated nested equal-donor-weighted LODO calibration (with optional donor-grouped $K$-fold CV via `max_folds` and optional CUDA GPU exact $k$-NN) with $D_{\mathrm{eff}}(x) \ge \tau_D$ to emit four-quadrant triage decisions (`supported-putative-known`, `supported-candidate-anomaly`, `low-support-putative-known`, `low-support-candidate-anomaly`).
+1. **Manifold Contraction Under Fixed Donor Count (Theorem 1 & Corollary 1)**: Expanding cells from a fixed donor pool contracts within-donor Euclidean $k$-NN thresholds at an asymptotic upper-bound rate $(k/N_{\mathrm{ref}})^{1/m}$ while unseen-donor distances remain bounded away from zero, inflating cross-donor FPR across separately profiled human cohorts (26/26 donors across pancreas, heart, and PBMC), distance metrics, and nonlinear scVI latents.
+2. **Local Effective Donor Support ($D_{\mathrm{eff}}(x)$)**: Adapts Hill-2 diversity and Harmony LISI (`korsunsky2019fast`) with a closed-form, scale-invariant adaptive median bandwidth. On matched neighbor graphs, $D_{\mathrm{eff}}(x)$ closely tracks donor-iLISI (four-cohort pooled Spearman $\rho = 0.95$) with a 4.3–9.5$\times$ kernel speedup over vectorized perplexity search, quantifies realized local donor weights, separates insufficient multi-donor support ($D_{\mathrm{eff}} < 2.0$) from severe single-donor concentration ($D_{\mathrm{eff}} < 1.5$), and complements query label confidence (`VoteConf`, `DistVoteConf`, `EntropyConf`, `CorrDelta`) and local geometric density (`InvRadius`).
+3. **Donor-Stratified Calibration & Four-Quadrant Triage**: Establishes a finite-sample fixed-embedding leave-one-donor-out (LODO) upper bound ($\mathbb{E}[\mathrm{FPR}_{\mathrm{test}}] \le \alpha + (1-\alpha)/(D+1)$) and pairs donor-isolated nested equal-donor-weighted LODO calibration (supporting donor-grouped $K$-fold CV via `max_folds` and optional CUDA GPU $k$-NN) with $D_{\mathrm{eff}}(x) \ge \tau_D$ to assign four triage states (`supported-putative-known`, `supported-candidate-anomaly`, `low-support-putative-known`, `low-support-candidate-anomaly`).
 
 ---
 
@@ -18,23 +18,23 @@
 
 | Directory / File | Description |
 | --- | --- |
-| `donorsupport/` | Core library: `data.py`, `embeddings.py`, `detectors.py`, `audit.py`, `calibration.py`, `anndata_io.py` |
-| `benchmarks/` | Reproducible benchmark suites (`suite_paradox_dissection.py`, `suite_monopoly_audit.py`, `suite_orthogonality_integration.py`, `suite_lodo_calibration.py`, `suite_scvi_check.py`, `suite_targeted_verification.py`, `suite_final_polish_checks.py`, `build_viz_caches.py`) and single-source truth generator `reporting.py` |
-| `figures/` | Publication-grade pure-black Arial Matplotlib scripts (`Fig1`–`Fig4`, `FigS1_targeted_verification.py`, `FigS2_detectors_sensitivity.py`, `GraphicalAbstract.py`, `build_all_figures.py`) |
-| `results/` | Precomputed CSV benchmark outputs, 38-donor manifest, and verified `SUMMARY_TABLES.md` (enables figure/macro reproduction without raw data downloads) |
-| `manuscript/elsevier_cbc/` | Elsevier *Computational Biology and Chemistry* LaTeX manuscript (`main.tex`), Supplementary Material (`supplementary.tex`), `metrics_macros.tex`, verified `references.bib`, `compile.ps1`, and `pack_em_submission.py` |
-| `tests/` | Mathematical invariant & donor-isolation tests (`test_donorsupport.py`) and `AnnData` quickstart (`quickstart_anndata.py`) |
-| `DATA.md` | Public GEO / HCA accession links, donor provenance, expected `data/raw/` layout, and `DONORSUPPORT_DATA_DIR` configuration |
+| `donorsupport/` | Core Python package (`data.py`, `embeddings.py`, `detectors.py`, `audit.py`, `calibration.py`, `anndata_io.py`) |
+| `benchmarks/` | Benchmark evaluation scripts and macro/table generator (`reporting.py`) |
+| `figures/` | Matplotlib figure scripts (`Fig1`–`Fig4`, `FigS1`–`FigS2`, `GraphicalAbstract.py`, `build_all_figures.py`) |
+| `results/` | Precomputed CSV outputs, 38-donor manifest, and `SUMMARY_TABLES.md` for figure and macro regeneration |
+| `manuscript/elsevier_cbc/` | LaTeX manuscript (`main.tex`), Supplementary Material (`supplementary.tex`), `metrics_macros.tex`, `references.bib`, `compile.ps1`, and submission packager |
+| `tests/` | Unit tests (`test_donorsupport.py`) and synthetic `AnnData` quickstart (`quickstart_anndata.py`) |
+| `DATA.md` | Public GEO / HCA accessions, cohort provenance, and `DONORSUPPORT_DATA_DIR` setup |
 
 ---
 
-## Quickstart (`AnnData` 2-Line Integration)
+## Quickstart (`AnnData`)
 
 ```python
 import donorsupport as ds
 
-# Audit query cells with donor-isolated Nested LODO from log-normalized expression
-# (pass embedding_key="X_pca" to audit inside a frozen precomputed representation)
+# Donor-isolated nested LODO calibration and local donor-support scoring
+# (pass embedding_key="X_pca" to operate on a precomputed representation)
 ds.audit_reference_support(
     adata_ref,
     adata_query,
@@ -42,12 +42,12 @@ ds.audit_reference_support(
     label_key="cell_type",
     alpha=0.10,
     deff_threshold=2.0,
-    max_folds=None,   # set e.g. max_folds=10 for large D=50..500 atlases
+    max_folds=None,   # e.g., max_folds=10 for large D=50..500 atlases
     use_gpu=False,    # set True for chunked PyTorch CUDA exact k-NN
 )
 # Writes adata_query.obs["donorsupport_d_eff"], ["donorsupport_n_kish"],
 # ["donorsupport_anomaly_score"], ["donorsupport_vote_conf"],
-# ["donorsupport_pred_label"], and 4-quadrant ["donorsupport_decision"]
+# ["donorsupport_pred_label"], and ["donorsupport_decision"]
 ```
 
 ---
@@ -55,25 +55,24 @@ ds.audit_reference_support(
 ## Installation and Reproduction
 
 ```bash
-# Install core package in editable mode (add `.[bench]` for plotting/benchmarking)
+# Install package in editable mode (use `.[bench]` for plotting and benchmarking dependencies)
 pip install -e .
 
-# Run mathematical invariant, donor-isolation, and AnnData contract tests
+# Run unit tests and synthetic AnnData quickstart
 python tests/test_donorsupport.py --unit
 python tests/quickstart_anndata.py --synthetic
 
-# Regenerate all LaTeX macros and publication figures directly from tracked results/
+# Regenerate LaTeX macros and figures from tracked results/
 python reproduce.py --mode macros
 python reproduce.py --mode figures
 
-# Re-run all raw-data benchmark suites (including Suite 5 scVI/scArches & Suite 7 final checks)
-# Optional: set DONORSUPPORT_DATA_DIR=/path/to/raw_sc_data
+# Re-run all raw-data benchmarks (optional: set DONORSUPPORT_DATA_DIR=/path/to/raw_sc_data)
 python reproduce.py --mode benchmarks
 
-# Compile Elsevier CBC manuscript and Supplementary Material
+# Compile manuscript and Supplementary Material PDFs
 pwsh -File manuscript/elsevier_cbc/compile.ps1
 
-# Verify LaTeX hygiene, 100% BibTeX citation coverage, S1-S21 order, and abstract length
+# Run full unit and manuscript checks
 python tests/test_donorsupport.py --unit --check-latex
 ```
 
@@ -81,7 +80,7 @@ python tests/test_donorsupport.py --unit --check-latex
 
 ## Citation
 
-If you use `DonorSupport` in your research, please cite the accompanying manuscript (see also `CITATION.cff`):
+If you use `DonorSupport` in your work, please cite the accompanying manuscript (see also `CITATION.cff`):
 
 ```bibtex
 @article{she2026donorsupport,

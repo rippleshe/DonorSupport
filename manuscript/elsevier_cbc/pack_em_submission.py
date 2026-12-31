@@ -62,7 +62,7 @@ This research did not receive any specific grant from funding agencies in the pu
 The author declares that there are no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
 
 **Data and code availability:**  
-All datasets analyzed in this study are publicly available: Baron human pancreas (GEO: GSE84133), HCA adult human heart (Human Cell Atlas Data Portal; Litvinukova et al., Nature 2020), Lee2020 PBMC (GEO: GSE149689), and Kang human PBMC (GEO: GSE96583). Exact cohort provenance, donor ID manifests, environment specifications, precomputed CSVs, unit tests, figure scripts, and the MIT-licensed DonorSupport Python package (release v0.1.1) are openly available at https://github.com/rippleshe/DonorSupport.
+All datasets analyzed in this study are publicly available: Baron human pancreas (GEO: GSE84133), HCA adult human heart (Human Cell Atlas Data Portal; Litvinukova et al., Nature 2020), Lee2020 PBMC (GEO: GSE149689), and Kang human PBMC (GEO: GSE96583). Cohort provenance, donor ID manifests, environment specifications, precomputed CSVs, unit tests, figure scripts, and the MIT-licensed DonorSupport Python package (release v0.1.1) are openly available at https://github.com/rippleshe/DonorSupport.
 """
 
 TITLE_PAGE_TXT = (
@@ -324,7 +324,7 @@ def main() -> None:
 | **Highlights** *(Required by CBC Guide)* | `Highlights.docx` | Filename contains `Highlights`; 5 bullets, all $\\le 85$ chars ({', '.join(str(len(x)) for x in hl_lines)} chars) |
 | **Graphical abstract** *(Required by CBC Guide)* | `GraphicalAbstract.tif` *(or `.pdf` / `.png`)* | Preferred TIFF/PDF format, `3000 x 1200 px` (>1328 px min, 600 DPI LZW, horizontal 5:2) |
 | **Figure** *(Required for LaTeX compile)* | `Fig1_paradox_dissection.pdf`<br>`Fig2_atlas_monopolies.pdf`<br>`Fig3_orthogonality_integration.pdf`<br>`Fig4_lodo_calibration.pdf` | Upload vector `.pdf` files matching `manuscript_em.tex` (embedded TrueType Arial fonts). Keep the 600 DPI LZW `.tif` files ready if production later requests raster TIFFs |
-| **Supplementary material** | `Supplementary_Material.pdf` | {supp_pp} pp.: Proofs S1.1–S1.3 (Corollary 1 & finite-sample fixed-embedding LODO bound), Algorithm S1, Fig. S1–S2, Table S1–S21 (strict citation order; published online as received) |
+| **Supplementary material** | `Supplementary_Material.pdf` | {supp_pp} pp.: Proofs S1.1–S1.3 (Corollary 1 & finite-sample fixed-embedding LODO bound), Algorithm S1, Fig. S1–S2, Table S1–S21 (published online as received) |
 | *(Skip)* `Table`, `Co-submission to MethodsX / Data in Brief`, etc. | *(Do not upload)* | Tables are editable LaTeX inside `manuscript_em.tex`; MethodsX / Data in Brief carry separate APCs |
 
 > **Pre-Submit Checklist (CBC Official Guide):**
@@ -363,7 +363,7 @@ This research did not receive any specific grant from funding agencies in the pu
 This study performed secondary computational analyses solely on de-identified, publicly available human single-cell RNA sequencing datasets; no new human subjects or patient samples were collected.
 
 ### Data and Code Availability
-All datasets analyzed in this study are publicly available: Baron human pancreas (GEO: GSE84133), HCA adult human heart (Human Cell Atlas Data Portal; Litvinukova et al., Nature 2020), Lee2020 PBMC (GEO: GSE149689), and Kang human PBMC (GEO: GSE96583). Exact cohort provenance, donor ID manifests, environment specifications, precomputed CSVs, unit tests, figure scripts, and the MIT-licensed DonorSupport Python package (release v0.1.1) are openly available at https://github.com/rippleshe/DonorSupport.
+All datasets analyzed in this study are publicly available: Baron human pancreas (GEO: GSE84133), HCA adult human heart (Human Cell Atlas Data Portal; Litvinukova et al., Nature 2020), Lee2020 PBMC (GEO: GSE149689), and Kang human PBMC (GEO: GSE96583). Cohort provenance, donor ID manifests, environment specifications, precomputed CSVs, unit tests, figure scripts, and the MIT-licensed DonorSupport Python package (release v0.1.1) are openly available at https://github.com/rippleshe/DonorSupport.
 """
     (OUT_DIR / "UPLOAD_GUIDE.md").write_text(guide, encoding="utf-8")
 
