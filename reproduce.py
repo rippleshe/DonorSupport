@@ -30,7 +30,9 @@ def main() -> None:
         _run("benchmarks/suite_monopoly_audit.py")
         _run("benchmarks/suite_orthogonality_integration.py")
         _run("benchmarks/suite_lodo_calibration.py")
+        _run("benchmarks/suite_scvi_check.py")
         _run("benchmarks/suite_targeted_verification.py")
+        _run("benchmarks/suite_final_polish_checks.py")
         _run("benchmarks/build_viz_caches.py")
     if args.mode in ("all", "benchmarks", "macros"):
         _run("benchmarks/reporting.py")

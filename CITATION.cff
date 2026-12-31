@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use DonorSupport in your research, please cite the accompanying manuscript."
 title: "More cells are not more evidence: Local effective donor support and donor-stratified calibration for single-cell reference mapping"
-version: 0.1.0
+version: 0.1.1
 date-released: 2026-04-01
 license: MIT
 authors:

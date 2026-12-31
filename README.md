@@ -2,14 +2,14 @@
 
 **Local effective donor support and donor-stratified calibration for single-cell reference mapping.**
 
-`DonorSupport` (`v0.1.0`) diagnoses and resolves a statistical failure in single-cell reference mapping: **adding more cells from one biological donor contracts within-donor Euclidean $k$-NN thresholds and inflates cross-donor false-positive novelty rates (FPR)**, while global multi-donor atlases still harbor widespread low local donor support ($D_{\mathrm{eff}}(x) < 2$) and severe single-donor concentration ($D_{\mathrm{eff}}(x) < 1.5$).
+`DonorSupport` (`v0.1.1`) diagnoses and resolves a statistical failure in single-cell reference mapping: **adding more cells at fixed donor count contracts within-donor Euclidean $k$-NN thresholds and inflates cross-donor false-positive novelty rates (FPR)**, while global multi-donor atlases still harbor widespread low local donor support ($D_{\mathrm{eff}}(x) < 2$) and severe single-donor concentration ($D_{\mathrm{eff}}(x) < 1.5$).
 
 ---
 
 ## Core Ideas
 
 1. **Single-Donor Scaling Paradox (Theorem 1 — Manifold Contraction)**: Under transverse shift between separately profiled biological donors, expanding cell count from $D = 1$ donor shrinks within-donor Euclidean $k$-NN calibration thresholds at an asymptotic upper-bound rate $(k/N_{\mathrm{ref}})^{1/m}$ while cross-donor distances remain bounded away from zero, inflating FPR (or within-stratum proxy FPR on unannotated PBMC) across all 26/26 separately profiled human donors, Euclidean/cosine/Mahalanobis detectors, nonlinear scVI latents, and controlled low-dimensional manifold simulations.
-2. **Local Effective Donor Support ($D_{\mathrm{eff}}(x)$)**: Builds on Hill-2 diversity and Harmony LISI (`korsunsky2019fast`) via a closed-form, scale-invariant adaptive median bandwidth (9–15$\times$ faster end-to-end and 50–128$\times$ faster kernel aggregation on matched $k=50$ graphs than official `harmonypy.lisi.compute_simpson`; four-cohort pooled Spearman $\rho = 0.95$). Quantifies local realized donor sampling support, separates insufficient multi-donor support ($D_{\mathrm{eff}} < 2.0$) from severe single-donor concentration ($D_{\mathrm{eff}} < 1.5$), and provides replication auditing complementary to query label confidence (`VoteConf`, `DistVoteConf`, `EntropyConf`, `CorrDelta`) and geometric density (`InvRadius`).
+2. **Local Effective Donor Support ($D_{\mathrm{eff}}(x)$)**: Builds on Hill-2 diversity and Harmony LISI (`korsunsky2019fast`) via a closed-form, scale-invariant adaptive median bandwidth (4.3–9.5$\times$ pure algorithmic kernel speedup against same-language vectorized perplexity LISI and 35–79$\times$ against `harmonypy`'s pure-Python loop across all matched outer folds; four-cohort pooled Spearman $\rho = 0.95$). Quantifies local realized donor sampling support, separates insufficient multi-donor support ($D_{\mathrm{eff}} < 2.0$) from severe single-donor concentration ($D_{\mathrm{eff}} < 1.5$), and provides replication auditing complementary to query label confidence (`VoteConf`, `DistVoteConf`, `EntropyConf`, `CorrDelta`) and geometric density (`InvRadius`).
 3. **Finite-Sample Fixed-Embedding Theory & Four-Quadrant Triage**: Establishes an unconditional finite-sample fixed-embedding LODO upper bound ($\mathbb{E}[\mathrm{FPR}_{\mathrm{test}}] \le \alpha + (1-\alpha)/(D+1)$) and pairs donor-isolated nested equal-donor-weighted LODO calibration (with optional donor-grouped $K$-fold CV via `max_folds` and optional CUDA GPU exact $k$-NN) with $D_{\mathrm{eff}}(x) \ge \tau_D$ to emit four-quadrant triage decisions (`supported-putative-known`, `supported-candidate-anomaly`, `low-support-putative-known`, `low-support-candidate-anomaly`).
 
 ---
@@ -66,18 +66,14 @@ python tests/quickstart_anndata.py --synthetic
 python reproduce.py --mode macros
 python reproduce.py --mode figures
 
-# Re-run all raw-data benchmark suites (after preparing raw cohorts per DATA.md)
+# Re-run all raw-data benchmark suites (including Suite 5 scVI/scArches & Suite 7 final checks)
 # Optional: set DONORSUPPORT_DATA_DIR=/path/to/raw_sc_data
 python reproduce.py --mode benchmarks
-python benchmarks/suite_final_polish_checks.py
-
-# Optional nonlinear scVI / scArches check on Baron raw UMI counts
-python benchmarks/suite_scvi_check.py
 
 # Compile Elsevier CBC manuscript and Supplementary Material
 pwsh -File manuscript/elsevier_cbc/compile.ps1
 
-# Verify LaTeX hygiene, 100% BibTeX citation coverage, S1-S20 order, and abstract length
+# Verify LaTeX hygiene, 100% BibTeX citation coverage, S1-S21 order, and abstract length
 python tests/test_donorsupport.py --unit --check-latex
 ```
 
@@ -93,7 +89,7 @@ If you use `DonorSupport` in your research, please cite the accompanying manuscr
   title   = {More cells are not more evidence: Local effective donor support and donor-stratified calibration for single-cell reference mapping},
   journal = {Computational Biology and Chemistry},
   year    = {2026},
-  note    = {Submitted; software v0.1.0 available at https://github.com/rippleshe/DonorSupport}
+  note    = {Submitted; software v0.1.1 available at https://github.com/rippleshe/DonorSupport}
 }
 ```
 

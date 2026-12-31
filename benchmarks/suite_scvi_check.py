@@ -70,6 +70,13 @@ def _select_hvg_raw(X_tr_raw: sparse.csr_matrix, n_hvg: int = 1500) -> np.ndarra
     return np.argsort(var)[::-1][: min(n_hvg, X_tr_raw.shape[1])]
 
 
+def _zstd_pair(Z_tr: np.ndarray, Z_te: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    mu = Z_tr.mean(axis=0, keepdims=True)
+    sd = Z_tr.std(axis=0, keepdims=True)
+    sd = np.where(sd > 1e-8, sd, 1.0)
+    return (Z_tr - mu) / sd, (Z_te - mu) / sd
+
+
 def _fit_scvi_pair(
     X_tr: sparse.csr_matrix,
     d_tr: np.ndarray,
@@ -214,39 +221,55 @@ def main() -> None:
         m_ac = y_te == "acinar"
         uniq_in = sorted(np.unique(d_tr).tolist())
 
-        # --- Protocol A: Unintegrated scVI (Frozen LODO vs True Nested LODO) ---
+        # --- Protocol A: Unintegrated scVI (Frozen LODO vs True Nested LODO, strictly matched 60 epochs) ---
         Z_tr, Z_te = _fit_scvi_pair(X_tr, d_tr, X_te, d_te, n_latent=20, max_epochs=60, scarches=False)
         cc = CellLevelCalibrator("euclidean_knn", k=15, alpha=0.10).fit(Z_tr, y_tr, d_tr)
         lc_frz = LODODonorCalibrator("euclidean_knn", k=15, alpha=0.10).fit(Z_tr, d_tr, y_tr)
         sc_te, fl_c = cc.score_and_flag(Z_te)
         _, fl_frz = lc_frz.score_and_flag(Z_te)
+        sc_te_cos = make_detector("cosine_knn", k=15).fit(Z_tr).score(Z_te, exclude_self=False)
+        Z_tr_z, Z_te_z = _zstd_pair(Z_tr, Z_te)
+        sc_te_zstd = make_detector("euclidean_knn", k=15).fit(Z_tr_z).score(Z_te_z, exclude_self=False)
         sup = compute_donor_support(Z_tr, d_tr, Z_te, k_bw=50)
         auroc = float(roc_auc_score(is_nov.astype(int), sc_te) * 100.0)
+        auroc_cos = float(roc_auc_score(is_nov.astype(int), sc_te_cos) * 100.0)
+        auroc_zstd = float(roc_auc_score(is_nov.astype(int), sc_te_zstd) * 100.0)
         ac_mono = float(np.mean(sup["d_eff"][m_ac] < 2.0) * 100.0) if m_ac.any() else float("nan")
 
-        # True Nested scVI LODO (refit scVI strictly on D-1=2 donors per inner fold)
+        # True Nested scVI LODO (strictly matched max_epochs=60 on D-1=2 donors per inner fold)
         s_in = np.empty(Z_tr.shape[0], dtype=np.float64)
+        s_in_cos = np.empty(Z_tr.shape[0], dtype=np.float64)
+        s_in_zstd = np.empty(Z_tr.shape[0], dtype=np.float64)
         w_in = np.empty(Z_tr.shape[0], dtype=np.float64)
         for d_id in uniq_in:
             mv = d_tr == d_id
             mi = ~mv
-            Z_itr, Z_iv = _fit_scvi_pair(X_tr[mi], d_tr[mi], X_tr[mv], d_tr[mv], n_latent=20, max_epochs=45, scarches=False)
-            det_i = make_detector("euclidean_knn", k=15).fit(Z_itr)
-            s_in[mv] = det_i.score(Z_iv, exclude_self=False)
+            Z_itr, Z_iv = _fit_scvi_pair(X_tr[mi], d_tr[mi], X_tr[mv], d_tr[mv], n_latent=20, max_epochs=60, scarches=False)
+            s_in[mv] = make_detector("euclidean_knn", k=15).fit(Z_itr).score(Z_iv, exclude_self=False)
+            s_in_cos[mv] = make_detector("cosine_knn", k=15).fit(Z_itr).score(Z_iv, exclude_self=False)
+            Z_itr_z, Z_iv_z = _zstd_pair(Z_itr, Z_iv)
+            s_in_zstd[mv] = make_detector("euclidean_knn", k=15).fit(Z_itr_z).score(Z_iv_z, exclude_self=False)
             w_in[mv] = 1.0 / (len(uniq_in) * int(mv.sum()))
-        q_nested = weighted_upper_quantile(s_in, w_in, 0.90)
-        fl_nes = sc_te > q_nested
+        fl_nes = sc_te > weighted_upper_quantile(s_in, w_in, 0.90)
+        fl_nes_cos = sc_te_cos > weighted_upper_quantile(s_in_cos, w_in, 0.90)
+        fl_nes_zstd = sc_te_zstd > weighted_upper_quantile(s_in_zstd, w_in, 0.90)
 
         fold_rows.append({
             "test_donor": td,
             "protocol": "scVI_Unintegrated",
             "auroc_pct": auroc,
+            "auroc_cos_pct": auroc_cos,
+            "auroc_zstd_pct": auroc_zstd,
             "cell_fpr_pct": float(np.mean(fl_c[is_k]) * 100.0),
             "frozen_lodo_fpr_pct": float(np.mean(fl_frz[is_k]) * 100.0),
             "nested_lodo_fpr_pct": float(np.mean(fl_nes[is_k]) * 100.0),
+            "nested_lodo_cos_fpr_pct": float(np.mean(fl_nes_cos[is_k]) * 100.0),
+            "nested_lodo_zstd_fpr_pct": float(np.mean(fl_nes_zstd[is_k]) * 100.0),
             "cell_nov_rec_pct": float(np.mean(fl_c[is_nov]) * 100.0),
             "frozen_lodo_nov_rec_pct": float(np.mean(fl_frz[is_nov]) * 100.0),
             "nested_lodo_nov_rec_pct": float(np.mean(fl_nes[is_nov]) * 100.0),
+            "nested_lodo_cos_nov_rec_pct": float(np.mean(fl_nes_cos[is_nov]) * 100.0),
+            "nested_lodo_zstd_nov_rec_pct": float(np.mean(fl_nes_zstd[is_nov]) * 100.0),
             "pct_below_deff2": float(np.mean(sup["d_eff"] < 2.0) * 100.0),
             "acinar_pct_below_deff2": ac_mono,
         })
@@ -267,42 +290,58 @@ def main() -> None:
                             "fpr_pct": float(np.mean(fl_s) * 100.0),
                         })
 
-        # --- Protocol B: Donor-aware scArches query surgery (Frozen LODO vs True Nested LODO) ---
+        # --- Protocol B: Donor-aware scArches query surgery (strictly matched 60/30 epochs) ---
         Za_tr, Za_te = _fit_scvi_pair(X_tr, d_tr, X_te, d_te, n_latent=20, max_epochs=60, scarches=True, query_epochs=30)
         cca = CellLevelCalibrator("euclidean_knn", k=15, alpha=0.10).fit(Za_tr, y_tr, d_tr)
         lca_frz = LODODonorCalibrator("euclidean_knn", k=15, alpha=0.10).fit(Za_tr, d_tr, y_tr)
         sca_te, fla_c = cca.score_and_flag(Za_te)
         _, fla_frz = lca_frz.score_and_flag(Za_te)
+        sca_te_cos = make_detector("cosine_knn", k=15).fit(Za_tr).score(Za_te, exclude_self=False)
+        Za_tr_z, Za_te_z = _zstd_pair(Za_tr, Za_te)
+        sca_te_zstd = make_detector("euclidean_knn", k=15).fit(Za_tr_z).score(Za_te_z, exclude_self=False)
         sup_a = compute_donor_support(Za_tr, d_tr, Za_te, k_bw=50)
         auroc_a = float(roc_auc_score(is_nov.astype(int), sca_te) * 100.0)
+        auroc_a_cos = float(roc_auc_score(is_nov.astype(int), sca_te_cos) * 100.0)
+        auroc_a_zstd = float(roc_auc_score(is_nov.astype(int), sca_te_zstd) * 100.0)
         ac_mono_a = float(np.mean(sup_a["d_eff"][m_ac] < 2.0) * 100.0) if m_ac.any() else float("nan")
 
-        # True Nested scArches LODO
+        # True Nested scArches LODO (strictly matched max_epochs=60, query_epochs=30)
         sa_in = np.empty(Za_tr.shape[0], dtype=np.float64)
+        sa_in_cos = np.empty(Za_tr.shape[0], dtype=np.float64)
+        sa_in_zstd = np.empty(Za_tr.shape[0], dtype=np.float64)
         wa_in = np.empty(Za_tr.shape[0], dtype=np.float64)
         for d_id in uniq_in:
             mv = d_tr == d_id
             mi = ~mv
             Z_itr, Z_iv = _fit_scvi_pair(
                 X_tr[mi], d_tr[mi], X_tr[mv], d_tr[mv],
-                n_latent=20, max_epochs=45, scarches=True, query_epochs=25,
+                n_latent=20, max_epochs=60, scarches=True, query_epochs=30,
             )
-            det_i = make_detector("euclidean_knn", k=15).fit(Z_itr)
-            sa_in[mv] = det_i.score(Z_iv, exclude_self=False)
+            sa_in[mv] = make_detector("euclidean_knn", k=15).fit(Z_itr).score(Z_iv, exclude_self=False)
+            sa_in_cos[mv] = make_detector("cosine_knn", k=15).fit(Z_itr).score(Z_iv, exclude_self=False)
+            Z_itr_z, Z_iv_z = _zstd_pair(Z_itr, Z_iv)
+            sa_in_zstd[mv] = make_detector("euclidean_knn", k=15).fit(Z_itr_z).score(Z_iv_z, exclude_self=False)
             wa_in[mv] = 1.0 / (len(uniq_in) * int(mv.sum()))
-        qa_nes = weighted_upper_quantile(sa_in, wa_in, 0.90)
-        fla_nes = sca_te > qa_nes
+        fla_nes = sca_te > weighted_upper_quantile(sa_in, wa_in, 0.90)
+        fla_nes_cos = sca_te_cos > weighted_upper_quantile(sa_in_cos, wa_in, 0.90)
+        fla_nes_zstd = sca_te_zstd > weighted_upper_quantile(sa_in_zstd, wa_in, 0.90)
 
         fold_rows.append({
             "test_donor": td,
             "protocol": "scArches_DonorAware",
             "auroc_pct": auroc_a,
+            "auroc_cos_pct": auroc_a_cos,
+            "auroc_zstd_pct": auroc_a_zstd,
             "cell_fpr_pct": float(np.mean(fla_c[is_k]) * 100.0),
             "frozen_lodo_fpr_pct": float(np.mean(fla_frz[is_k]) * 100.0),
             "nested_lodo_fpr_pct": float(np.mean(fla_nes[is_k]) * 100.0),
+            "nested_lodo_cos_fpr_pct": float(np.mean(fla_nes_cos[is_k]) * 100.0),
+            "nested_lodo_zstd_fpr_pct": float(np.mean(fla_nes_zstd[is_k]) * 100.0),
             "cell_nov_rec_pct": float(np.mean(fla_c[is_nov]) * 100.0),
             "frozen_lodo_nov_rec_pct": float(np.mean(fla_frz[is_nov]) * 100.0),
             "nested_lodo_nov_rec_pct": float(np.mean(fla_nes[is_nov]) * 100.0),
+            "nested_lodo_cos_nov_rec_pct": float(np.mean(fla_nes_cos[is_nov]) * 100.0),
+            "nested_lodo_zstd_nov_rec_pct": float(np.mean(fla_nes_zstd[is_nov]) * 100.0),
             "pct_below_deff2": float(np.mean(sup_a["d_eff"] < 2.0) * 100.0),
             "acinar_pct_below_deff2": ac_mono_a,
         })

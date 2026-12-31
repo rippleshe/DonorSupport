@@ -68,11 +68,19 @@ def _donor_fold_groups(uniq_d: list[str], max_folds: int | None) -> list[list[st
 class CellLevelCalibrator:
     """Naive cell-level LOO conformal calibrator (treats all reference cells as exchangeable)."""
 
-    def __init__(self, detector_name: str = "euclidean_knn", k: int = 15, alpha: float = 0.10, use_gpu: bool = False):
+    def __init__(
+        self,
+        detector_name: str = "euclidean_knn",
+        k: int = 15,
+        alpha: float = 0.10,
+        use_gpu: bool = False,
+        cap_infinite: bool = False,
+    ):
         self.detector_name = detector_name
         self.k = int(k)
         self.alpha = float(alpha)
         self.use_gpu = bool(use_gpu)
+        self.cap_infinite = bool(cap_infinite)
         self.detector_ = None
         self.s_cal_: np.ndarray | None = None
         self.threshold_: float = np.inf
@@ -82,15 +90,14 @@ class CellLevelCalibrator:
         Zr = np.asarray(Z_ref, dtype=np.float64)
         self.detector_ = make_detector(self.detector_name, k=self.k, use_gpu=self.use_gpu).fit(Zr, y_ref)
         self.s_cal_ = self.detector_.score(Zr, exclude_self=True)
-        # Keep finite threshold capped at max score if ceil((1-alpha)*(n+1)) > n (standard practical cap)
         q = conformal_upper_quantile(self.s_cal_, self.alpha)
-        self.threshold_ = float(np.max(self.s_cal_)) if not np.isfinite(q) else q
+        self.threshold_ = float(np.max(self.s_cal_)) if (self.cap_infinite and not np.isfinite(q)) else q
         return self
 
     def threshold_for_alpha(self, alpha: float) -> float:
         assert self.s_cal_ is not None
         q = conformal_upper_quantile(self.s_cal_, float(alpha))
-        return float(np.max(self.s_cal_)) if not np.isfinite(q) else q
+        return float(np.max(self.s_cal_)) if (self.cap_infinite and not np.isfinite(q)) else q
 
     def score_and_flag(self, Z_query: np.ndarray, alpha: float | None = None) -> tuple[np.ndarray, np.ndarray]:
         assert self.detector_ is not None
@@ -116,6 +123,7 @@ class LODODonorCalibrator:
         alpha: float = 0.10,
         donor_equal_weight: bool = True,
         max_folds: int | None = None,
+        finite_sample_adjust: bool = False,
         use_gpu: bool = False,
     ):
         self.detector_name = detector_name
@@ -123,6 +131,7 @@ class LODODonorCalibrator:
         self.alpha = float(alpha)
         self.donor_equal_weight = bool(donor_equal_weight)
         self.max_folds = None if max_folds is None else int(max_folds)
+        self.finite_sample_adjust = bool(finite_sample_adjust)
         self.use_gpu = bool(use_gpu)
         self.embedder_ = None
         self.Z_ref_: np.ndarray | None = None
@@ -133,10 +142,16 @@ class LODODonorCalibrator:
         self.n_donors_: int = 0
         self.n_folds_used_: int = 0
 
+    def _effective_quantile_level(self, alpha: float) -> float:
+        if self.finite_sample_adjust and self.n_donors_ >= 2:
+            return float((self.n_donors_ + 1.0) / self.n_donors_ * (1.0 - float(alpha)))
+        return float(1.0 - float(alpha))
+
     def _finalize_weights_and_threshold(self, s_lodo: np.ndarray, w_lodo: np.ndarray) -> None:
         self.s_cal_ = s_lodo
         self.weights_ = w_lodo / np.sum(w_lodo)
-        self.threshold_ = weighted_upper_quantile(self.s_cal_, self.weights_, 1.0 - self.alpha)
+        lvl = self._effective_quantile_level(self.alpha)
+        self.threshold_ = float(np.inf) if lvl > 1.0 else weighted_upper_quantile(self.s_cal_, self.weights_, lvl)
 
     def fit(self, Z_ref: np.ndarray, donors_ref: np.ndarray, y_ref: np.ndarray | None = None) -> "LODODonorCalibrator":
         """Fit on pre-computed frozen embeddings (e.g., externally pretrained encoder)."""
@@ -230,9 +245,9 @@ class LODODonorCalibrator:
     def threshold_for_alpha(self, alpha: float) -> float:
         assert self.s_cal_ is not None and self.weights_ is not None
         if self.n_donors_ < 2:
-            q = conformal_upper_quantile(self.s_cal_, float(alpha))
-            return float(np.max(self.s_cal_)) if not np.isfinite(q) else q
-        return weighted_upper_quantile(self.s_cal_, self.weights_, 1.0 - float(alpha))
+            return conformal_upper_quantile(self.s_cal_, float(alpha))
+        lvl = self._effective_quantile_level(float(alpha))
+        return float(np.inf) if lvl > 1.0 else weighted_upper_quantile(self.s_cal_, self.weights_, lvl)
 
     def score_and_flag(self, Z_query: np.ndarray, alpha: float | None = None) -> tuple[np.ndarray, np.ndarray]:
         assert self.detector_ is not None

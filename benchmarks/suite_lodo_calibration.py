@@ -29,6 +29,7 @@ from donorsupport.calibration import (
     CellLevelCalibrator,
     LODODonorCalibrator,
     SplitDonorCalibrator,
+    conformal_upper_quantile,
     weighted_upper_quantile,
 )
 from donorsupport.data import (
@@ -308,6 +309,20 @@ def _stab_fold_worker(args: tuple) -> list[dict]:
             c_cal = CellLevelCalibrator("euclidean_knn", k=15, alpha=alpha).fit(l_cal.Z_ref_, yr_sub, dr_sub)
             Z_te, _, fl_l = l_cal.score_and_flag_expression(X_te)
             _, fl_c = c_cal.score_and_flag(Z_te)
+
+            # 80/20 inductive Split-Cell Conformal (out-of-sample PCA projection, cell-exchangeable)
+            perm_c = rng.permutation(Xr_sub.shape[0])
+            n_fit_c = max(int(round(0.80 * Xr_sub.shape[0])), 40)
+            idx_fit, idx_cal = perm_c[:n_fit_c], perm_c[n_fit_c:]
+            emb_sp = fac()
+            Z_fit_sp = emb_sp.fit_transform(Xr_sub[idx_fit], dr_sub[idx_fit])
+            Z_cal_sp = emb_sp.transform(Xr_sub[idx_cal])
+            Z_te_sp = emb_sp.transform(X_te)
+            det_sp = make_detector("euclidean_knn", k=15).fit(Z_fit_sp)
+            s_cal_sp = det_sp.score(Z_cal_sp, exclude_self=False)
+            q_sp = conformal_upper_quantile(s_cal_sp, alpha)
+            fl_sp = det_sp.score(Z_te_sp, exclude_self=False) > q_sp
+
             rows.append({
                 "cohort": cohort_name,
                 "test_donor": test_d,
@@ -315,10 +330,13 @@ def _stab_fold_worker(args: tuple) -> list[dict]:
                 "N_ref": N_ref,
                 "rep": rep,
                 "cell_q": float(c_cal.threshold_),
+                "split_cell_q": float(q_sp),
                 "lodo_q": float(l_cal.threshold_),
                 "cell_fpr_pct": float(np.mean(fl_c[is_known]) * 100.0),
+                "split_cell_fpr_pct": float(np.mean(fl_sp[is_known]) * 100.0),
                 "lodo_fpr_pct": float(np.mean(fl_l[is_known]) * 100.0),
                 "cell_nov_rec_pct": float(np.mean(fl_c[is_nov_te]) * 100.0) if has_nov else float("nan"),
+                "split_cell_nov_rec_pct": float(np.mean(fl_sp[is_nov_te]) * 100.0) if has_nov else float("nan"),
                 "lodo_nov_rec_pct": float(np.mean(fl_l[is_nov_te]) * 100.0) if has_nov else float("nan"),
             })
     return rows
@@ -523,10 +541,29 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--scalability-only", action="store_true")
     parser.add_argument("--split-donor-only", action="store_true")
+    parser.add_argument("--scaling-only", action="store_true")
     args = parser.parse_args()
 
     t0 = time.perf_counter()
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    if args.scaling_only:
+        print("[suite4] Evaluating TRUE Nested Refit-PCA multi-donor scaling stability (+ 80/20 Split-Cell)...", flush=True)
+        baron = load_baron_pancreas()
+        hca = load_hca_heart(nuclei_only=True)
+        lee_h = load_lee2020_pbmc(condition="Healthy", min_cells_per_donor=1000)
+        lee_m = load_lee2020_pbmc(condition="COVID-19", severity_contains="mild", min_cells_per_donor=1000)
+        kang = load_kang_pbmc(control_only=True)
+        s_rows = []
+        s_rows += eval_scaling_stability(baron, "ductal", d_ref=3, n_levels=[300, 900, 2100], n_repeats=3)
+        s_rows += eval_scaling_stability(hca, "Atrial_Cardiomyocyte", d_ref=10, n_levels=[500, 1500, 4000], n_repeats=3)
+        s_rows += eval_scaling_stability(lee_h, None, d_ref=3, n_levels=[600, 1800, 4800], n_repeats=3)
+        s_rows += eval_scaling_stability(lee_m, None, d_ref=3, n_levels=[600, 1800, 4800], n_repeats=3)
+        s_rows += eval_scaling_stability(kang, "B", d_ref=6, n_levels=[300, 900, 2400], n_repeats=3)
+        df_s = pd.DataFrame(s_rows)
+        df_s.to_csv(RESULTS_DIR / "scaling_stability_cell_vs_lodo.csv", index=False)
+        print(df_s.groupby(["cohort", "N_ref"])[["cell_fpr_pct", "split_cell_fpr_pct", "lodo_fpr_pct", "lodo_nov_rec_pct"]].mean().round(2).to_string())
+        print(f"[DONE] Scaling stability updated in {time.perf_counter() - t0:.1f}s", flush=True)
+        return
     if args.scalability_only:
         print("[suite4] Running real 10k-100k Atlas scalability benchmark (CPU vs RTX 4050 GPU, K=10 CV)...", flush=True)
         df_atlas = run_atlas_scalability_benchmark()

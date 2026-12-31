@@ -331,7 +331,23 @@ def test_split_donor_pooled_cdf_threshold() -> None:
         "euclidean_knn", k=10, alpha=0.10, cal_fraction=0.5, seed=7, finite_sample_adjust=False
     ).fit_from_expression(X, donors, y, fac)
     assert sp_emp.d_cal_ == 6 and np.isfinite(sp_emp.threshold_) and sp_emp.threshold_ > 0.0
-    print("[PASS] SplitDonorCalibrator exact finite-sample & unadjusted pooled-CDF thresholds verified")
+
+    # CellLevelCalibrator exact +inf behavior when ceil((1-alpha)*(n+1)) > n vs cap_infinite=True
+    Z_tiny = rng.normal(size=(8, 4))
+    cc_inf = CellLevelCalibrator("euclidean_knn", k=3, alpha=0.10, cap_infinite=False).fit(Z_tiny)
+    cc_cap = CellLevelCalibrator("euclidean_knn", k=3, alpha=0.10, cap_infinite=True).fit(Z_tiny)
+    assert not np.isfinite(cc_inf.threshold_) and np.isfinite(cc_cap.threshold_)
+
+    # LODODonorCalibrator finite_sample_adjust=True: +inf at D=5, alpha=0.10 (u=1.08); finite at D=13 (u=0.9692)
+    Z_d5 = rng.normal(size=(5 * 20, 4))
+    d_d5 = np.repeat([f"D{i}" for i in range(5)], 20)
+    lc_d5 = LODODonorCalibrator("euclidean_knn", k=5, alpha=0.10, finite_sample_adjust=True).fit(Z_d5, d_d5)
+    assert not np.isfinite(lc_d5.threshold_)
+    Z_d13 = rng.normal(size=(13 * 20, 4))
+    d_d13 = np.repeat([f"D{i}" for i in range(13)], 20)
+    lc_d13 = LODODonorCalibrator("euclidean_knn", k=5, alpha=0.10, finite_sample_adjust=True).fit(Z_d13, d_d13)
+    assert np.isfinite(lc_d13.threshold_) and lc_d13.threshold_ >= LODODonorCalibrator("euclidean_knn", k=5, alpha=0.10).fit(Z_d13, d_d13).threshold_
+    print("[PASS] SplitDonor, CellLevel +inf, and LODO finite-sample quantile contracts verified")
 
 
 def check_latex_hygiene() -> None:

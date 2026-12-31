@@ -179,10 +179,16 @@ def main() -> None:
         ax_d, hx, hy, h_ct, top_k=10, palette=CAT_PALETTE,
         annotate_names=[
             "Ventricular_Cardiomyocyte", "Atrial_Cardiomyocyte",
-            "Endothelial", "Fibroblast", "Pericytes", "Myeloid", "Lymphoid",
+            "Fibroblast", "Pericytes", "Myeloid", "Lymphoid",
         ],
         pt_size=1.5, show_axes_L=True,
     )
+    # Explicitly label both profiling-split Endothelial lobes (Nuclei vs CD45+/Cells)
+    wb_d = dict(boxstyle="square,pad=0.07", facecolor="white", edgecolor="none", alpha=0.90)
+    m_en_nuc = (h_ct == "Endothelial") & (h_src == "Nuclei")
+    m_en_cd = (h_ct == "Endothelial") & (h_src != "Nuclei")
+    ax_d.text(float(np.median(hx[m_en_nuc])), float(np.median(hy[m_en_nuc])), "Endothelial\n(Nuclei)", ha="center", va="center", fontsize=6.1, fontweight="bold", color=INK, bbox=wb_d, zorder=5)
+    ax_d.text(float(np.median(hx[m_en_cd])), float(np.median(hy[m_en_cd])), "Endothelial\n(CD45+/Cells)", ha="center", va="center", fontsize=6.1, fontweight="bold", color=INK, bbox=wb_d, zorder=5)
     ax_d.set_title("HCA heart: cell types")
     panel_tag(ax_d, "d", dx=-0.04, dy=1.02)
 

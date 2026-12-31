@@ -79,6 +79,79 @@ def _compute_lisi_from_graph(
     return np.where(simpson > 0.0, 1.0 / simpson, 1.0)
 
 
+def _compute_lisi_vectorized_numpy(
+    dists: np.ndarray,
+    idxs: np.ndarray,
+    donors_ref: np.ndarray,
+    perplexity: float,
+    tol: float = 1e-5,
+    max_iter: int = 50,
+) -> np.ndarray:
+    """Exact vectorized NumPy implementation of Korsunsky et al. (2019) / harmonypy perplexity LISI.
+
+    Uses the identical exponential kernel P_j = exp(-beta * d_j) and 50-step binary search to match
+    Shannon entropy H = log(perplexity), plus identical vectorized np.add.at donor aggregation as
+    DonorSupport D_eff, isolating pure algorithmic root-finding cost from Python-loop overhead.
+    """
+    D = np.ascontiguousarray(dists, dtype=np.float64)
+    n, k = D.shape
+    logU = float(np.log(perplexity))
+    beta = np.ones(n, dtype=np.float64)
+    betamin = np.full(n, -np.inf, dtype=np.float64)
+    betamax = np.full(n, np.inf, dtype=np.float64)
+
+    P = np.exp(-D * beta[:, None])
+    P_sum = np.sum(P, axis=1)
+    safe = P_sum > 0.0
+    H = np.zeros(n, dtype=np.float64)
+    H[safe] = np.log(P_sum[safe]) + beta[safe] * np.sum(D[safe] * P[safe], axis=1) / P_sum[safe]
+    P[safe] /= P_sum[safe, None]
+    P[~safe] = 0.0
+    Hdiff = H - logU
+
+    active = np.abs(Hdiff) >= tol
+    for _ in range(max_iter):
+        if not np.any(active):
+            break
+        idx_a = np.where(active)[0]
+        hd = Hdiff[idx_a]
+        pos = hd > 0.0
+        b = beta[idx_a]
+        bmin = betamin[idx_a]
+        bmax = betamax[idx_a]
+
+        bmin_new = np.where(pos, b, bmin)
+        bmax_new = np.where(pos, bmax, b)
+        b_new = np.where(
+            pos,
+            np.where(np.isfinite(bmax), 0.5 * (b + bmax), b * 2.0),
+            np.where(np.isfinite(bmin), 0.5 * (b + bmin), b * 0.5),
+        )
+        beta[idx_a] = b_new
+        betamin[idx_a] = bmin_new
+        betamax[idx_a] = bmax_new
+
+        Da = D[idx_a]
+        Pa = np.exp(-Da * b_new[:, None])
+        Pa_sum = np.sum(Pa, axis=1)
+        sa = Pa_sum > 0.0
+        Ha = np.zeros(idx_a.size, dtype=np.float64)
+        Ha[sa] = np.log(Pa_sum[sa]) + b_new[sa] * np.sum(Da[sa] * Pa[sa], axis=1) / Pa_sum[sa]
+        Pa[sa] /= Pa_sum[sa, None]
+        Pa[~sa] = 0.0
+        P[idx_a] = Pa
+        H[idx_a] = Ha
+        Hdiff[idx_a] = Ha - logU
+        active[idx_a] = np.abs(Hdiff[idx_a]) >= tol
+
+    uniq_d, d_int = np.unique(np.asarray(donors_ref, dtype=str), return_inverse=True)
+    W_d = np.zeros((n, uniq_d.size), dtype=np.float64)
+    rows_idx = np.repeat(np.arange(n), k)
+    np.add.at(W_d, (rows_idx, d_int[idxs.ravel()]), P.ravel())
+    simpson = np.sum(W_d ** 2, axis=1)
+    return np.where((H > 0.0) & (simpson > 0.0), 1.0 / simpson, 1.0)
+
+
 def _compute_deff_from_graph(
     dists: np.ndarray,
     idxs: np.ndarray,
@@ -315,14 +388,26 @@ def run_covid_rigorous_sensitivity(coh_h: MultiDonorCohort, coh_s: MultiDonorCoh
         is_nk = (~is_mye) & (~is_b) & (~is_t) & (gv("NKG7") > 1.0)
         return np.where(is_mye, "Myeloid", np.where(is_t, "T_cell", np.where(is_nk, "NK_cell", np.where(is_b, "B_cell", "Other"))))
 
+    def _is_platelet(X_log) -> np.ndarray:
+        mask = np.zeros(X_log.shape[0], dtype=bool)
+        for pg in ("PPBP", "PF4"):
+            if pg in gene_to_idx:
+                mask |= np.asarray(X_log[:, gene_to_idx[pg]].toarray()).ravel() > 1.0
+        return mask
+
     s_isg = _module_mean(coh_s.X_log, isg_idx)
     s_infl = _module_mean(coh_s.X_log, infl_idx)
     s_umi = coh_s.meta["n_counts"].to_numpy(dtype=float)
     s_mt = coh_s.meta["mt_frac"].to_numpy(dtype=float) * 100.0
     s_lin = _gate_lineages(coh_s.X_log)
+    s_plt = _is_platelet(coh_s.X_log)
+    h_umi = coh_h.meta["n_counts"].to_numpy(dtype=float)
+    h_plt = _is_platelet(coh_h.X_log)
+    h_lin = _gate_lineages(coh_h.X_log)
     fac = lambda: UnintegratedPCAEmbedder(n_hvg=1500, n_pcs=30, standardize=True, seed=42)
 
     rows: list[dict] = []
+    qc_rows: list[dict] = []
     # (a) Compare default PCA vs feature-excluded (non-circular) PCA on 4D Healthy reference
     for mode, Xh_fit, Xs_eval in [
         ("Default_PCA", coh_h.X_log, coh_s.X_log),
@@ -331,18 +416,57 @@ def run_covid_rigorous_sensitivity(coh_h: MultiDonorCohort, coh_s: MultiDonorCoh
         lodo = LODODonorCalibrator("euclidean_knn", k=15, alpha=0.10).fit_from_expression(
             Xh_fit, coh_h.donors, coh_h.cell_types, fac
         )
-        _, _, fl_s = lodo.score_and_flag_expression(Xs_eval)
+        Zq_s, _, fl_s = lodo.score_and_flag_expression(Xs_eval)
+        sup_s = compute_donor_support(lodo.Z_ref_, coh_h.donors, Zq_s, k_bw=50)
+        q2_s = fl_s & (sup_s["d_eff"] >= 2.0)
+        q4_s = fl_s & (sup_s["d_eff"] < 2.0)
+
+        if mode == "Default_PCA":
+            for grp_name, m_grp in [
+                ("Severe_All", np.ones(coh_s.X_log.shape[0], dtype=bool)),
+                ("Severe_Q2", q2_s),
+                ("Severe_Q4", q4_s),
+                ("Severe_Flagged", fl_s),
+                ("Severe_Unflagged", ~fl_s),
+                ("Severe_Other", s_lin == "Other"),
+            ]:
+                n_g = max(int(m_grp.sum()), 1)
+                qc_rows.append({
+                    "analysis": "Composition_Audit",
+                    "group": grp_name,
+                    "n_cells": int(m_grp.sum()),
+                    "pct_myeloid": float(np.mean(s_lin[m_grp] == "Myeloid") * 100.0),
+                    "pct_t_cell": float(np.mean(s_lin[m_grp] == "T_cell") * 100.0),
+                    "pct_nk_cell": float(np.mean(s_lin[m_grp] == "NK_cell") * 100.0),
+                    "pct_b_cell": float(np.mean(s_lin[m_grp] == "B_cell") * 100.0),
+                    "pct_other": float(np.mean(s_lin[m_grp] == "Other") * 100.0),
+                    "pct_ppbp_pf4_pos": float(np.mean(s_plt[m_grp]) * 100.0),
+                    "umi_median": float(np.median(s_umi[m_grp])),
+                    "flag_rate_pct": float(np.mean(fl_s[m_grp]) * 100.0),
+                })
+            qc_rows.append({
+                "analysis": "Composition_Audit",
+                "group": "Healthy_All",
+                "n_cells": int(coh_h.X_log.shape[0]),
+                "pct_myeloid": float(np.mean(h_lin == "Myeloid") * 100.0),
+                "pct_t_cell": float(np.mean(h_lin == "T_cell") * 100.0),
+                "pct_nk_cell": float(np.mean(h_lin == "NK_cell") * 100.0),
+                "pct_b_cell": float(np.mean(h_lin == "B_cell") * 100.0),
+                "pct_other": float(np.mean(h_lin == "Other") * 100.0),
+                "pct_ppbp_pf4_pos": float(np.mean(h_plt) * 100.0),
+                "umi_median": float(np.median(h_umi)),
+                "flag_rate_pct": float("nan"),
+            })
+
         for pat in sorted(np.unique(coh_s.donors).tolist()):
             mp = coh_s.donors == pat
             pat_flag_pct = float(np.mean(fl_s[mp]) * 100.0)
-            for strat in ("All_PBMC", "Myeloid", "T_cell", "NK_cell", "B_cell"):
+            for strat in ("All_PBMC", "Myeloid", "T_cell", "NK_cell", "B_cell", "Other"):
                 ms = mp if strat == "All_PBMC" else (mp & (s_lin == strat))
                 m_f = ms & fl_s
                 m_u = ms & (~fl_s)
                 if int(m_f.sum()) < 3 or int(m_u.sum()) < 3:
                     continue
-                # Overall unstratified paired means within patient x lineage
-                # PLUS exact UMI-tertile-stratified paired difference within patient x lineage
                 umi_sub = s_umi[ms]
                 q33, q67 = np.quantile(umi_sub, [1.0 / 3.0, 2.0 / 3.0])
                 bins = np.digitize(s_umi, [q33, q67])
@@ -375,6 +499,88 @@ def run_covid_rigorous_sensitivity(coh_h: MultiDonorCohort, coh_s: MultiDonorCoh
                     "mt_flagged": float(np.mean(s_mt[m_f])),
                     "mt_unflagged": float(np.mean(s_mt[m_u])),
                 })
+
+            # True doubly stratified (Lineage x UMI-tertile) across the 4 nucleated lineages (ZERO Simpson's paradox)
+            d_isg_lu, d_infl_lu, w_lu = [], [], []
+            m_nuc = mp & np.isin(s_lin, ["Myeloid", "T_cell", "NK_cell", "B_cell"])
+            for lin_name in ("Myeloid", "T_cell", "NK_cell", "B_cell"):
+                ml = mp & (s_lin == lin_name)
+                if int(ml.sum()) < 6:
+                    continue
+                q33, q67 = np.quantile(s_umi[ml], [1.0 / 3.0, 2.0 / 3.0])
+                bins = np.digitize(s_umi, [q33, q67])
+                for b in (0, 1, 2):
+                    bf = ml & fl_s & (bins == b)
+                    bu = ml & (~fl_s) & (bins == b)
+                    if int(bf.sum()) >= 2 and int(bu.sum()) >= 2:
+                        d_isg_lu.append(float(np.mean(s_isg[bf]) - np.mean(s_isg[bu])))
+                        d_infl_lu.append(float(np.mean(s_infl[bf]) - np.mean(s_infl[bu])))
+                        w_lu.append(int(bf.sum() + bu.sum()))
+            mf_n = m_nuc & fl_s
+            mu_n = m_nuc & (~fl_s)
+            rows.append({
+                "analysis": mode,
+                "ref_fold": "4D_FullHealthy",
+                "patient": pat,
+                "stratum": "Nucleated_LinUMI",
+                "flag_pct_all_pbmc": float(np.mean(fl_s[m_nuc]) * 100.0),
+                "n_flagged": int(mf_n.sum()),
+                "n_unflagged": int(mu_n.sum()),
+                "isg_flagged": float(np.mean(s_isg[mf_n])),
+                "isg_unflagged": float(np.mean(s_isg[mu_n])),
+                "isg_umi_strat_diff": float(np.average(d_isg_lu, weights=w_lu)) if w_lu else float("nan"),
+                "infl_flagged": float(np.mean(s_infl[mf_n])),
+                "infl_unflagged": float(np.mean(s_infl[mu_n])),
+                "infl_umi_strat_diff": float(np.average(d_infl_lu, weights=w_lu)) if w_lu else float("nan"),
+                "umi_med_flagged": float(np.median(s_umi[mf_n])),
+                "umi_med_unflagged": float(np.median(s_umi[mu_n])),
+                "mt_flagged": float(np.mean(s_mt[mf_n])),
+                "mt_unflagged": float(np.mean(s_mt[mu_n])),
+            })
+
+    # (a2) Platelet- & low-UMI-filtered sensitivity (remove PPBP/PF4 > 1 and n_counts < 1000 from BOTH cohorts)
+    h_clean = (~h_plt) & (h_umi >= 1000.0)
+    s_clean = (~s_plt) & (s_umi >= 1000.0)
+    for mode, Xh_c, Xs_c in [
+        ("PlateletFiltered_Default_PCA", coh_h.X_log[h_clean], coh_s.X_log[s_clean]),
+        ("PlateletFiltered_Excluded_PCA", coh_h.X_log[h_clean][:, keep_gene_idx], coh_s.X_log[s_clean][:, keep_gene_idx]),
+    ]:
+        # Outer Healthy LODO proxy FPR on clean nucleated cells
+        h_d_c = coh_h.donors[h_clean]
+        h_y_c = coh_h.cell_types[h_clean]
+        s_d_c = coh_s.donors[s_clean]
+        for hd_out in sorted(np.unique(h_d_c).tolist()):
+            mr = h_d_c != hd_out
+            mv = h_d_c == hd_out
+            lc_h = LODODonorCalibrator("euclidean_knn", k=15, alpha=0.10).fit_from_expression(Xh_c[mr], h_d_c[mr], h_y_c[mr], fac)
+            _, _, fl_h_c = lc_h.score_and_flag_expression(Xh_c[mv])
+            qc_rows.append({
+                "analysis": mode,
+                "group": f"Healthy_LODO_{hd_out}",
+                "n_cells": int(mv.sum()),
+                "pct_myeloid": float("nan"), "pct_t_cell": float("nan"), "pct_nk_cell": float("nan"),
+                "pct_b_cell": float("nan"), "pct_other": float("nan"), "pct_ppbp_pf4_pos": 0.0,
+                "umi_median": float(np.median(h_umi[h_clean][mv])),
+                "flag_rate_pct": float(np.mean(fl_h_c) * 100.0),
+            })
+        # 4D Healthy ref -> Clean Severe patients
+        lc_4 = LODODonorCalibrator("euclidean_knn", k=15, alpha=0.10).fit_from_expression(Xh_c, h_d_c, h_y_c, fac)
+        _, _, fl_s_c = lc_4.score_and_flag_expression(Xs_c)
+        for pat in sorted(np.unique(s_d_c).tolist()):
+            mp = s_d_c == pat
+            qc_rows.append({
+                "analysis": mode,
+                "group": f"Severe_Clean_{pat}",
+                "n_cells": int(mp.sum()),
+                "pct_myeloid": float(np.mean(s_lin[s_clean][mp] == "Myeloid") * 100.0),
+                "pct_t_cell": float(np.mean(s_lin[s_clean][mp] == "T_cell") * 100.0),
+                "pct_nk_cell": float(np.mean(s_lin[s_clean][mp] == "NK_cell") * 100.0),
+                "pct_b_cell": float(np.mean(s_lin[s_clean][mp] == "B_cell") * 100.0),
+                "pct_other": float(np.mean(s_lin[s_clean][mp] == "Other") * 100.0),
+                "pct_ppbp_pf4_pos": 0.0,
+                "umi_median": float(np.median(s_umi[s_clean][mp])),
+                "flag_rate_pct": float(np.mean(fl_s_c[mp]) * 100.0),
+            })
 
     # (b) Matched 3-donor Healthy reference sensitivity (4 leave-one-healthy-donor-out folds)
     for hd_out in sorted(np.unique(coh_h.donors).tolist()):
@@ -419,7 +625,8 @@ def run_covid_rigorous_sensitivity(coh_h: MultiDonorCohort, coh_s: MultiDonorCoh
                 })
 
     pd.DataFrame(rows).to_csv(RESULTS_DIR / "covid_rigorous_sensitivity.csv", index=False)
-    print(f"[Module 2] COVID rigorous non-circular + UMI-stratified + 3D ref check done ({len(rows)} rows) in {time.perf_counter() - t0:.1f}s")
+    pd.DataFrame(qc_rows).to_csv(RESULTS_DIR / "covid_platelet_qc_audit.csv", index=False)
+    print(f"[Module 2] COVID rigorous non-circular + LinxUMI + platelet-filtered check done ({len(rows)} + {len(qc_rows)} rows) in {time.perf_counter() - t0:.1f}s")
 
 
 # ==============================================================================
@@ -578,61 +785,75 @@ def run_donor_imbalance_stress(kang: MultiDonorCohort, hca: MultiDonorCohort) ->
 
 
 # ==============================================================================
-# Module 5: Matched-Graph Fixed-Index iLISI vs Adaptive-Median Timing (P1-B)
+# Module 5: Matched-Graph Fixed-Index Timing Across ALL Outer Folds (m1)
+# Compares closed-form adaptive-median D_eff vs. vectorized NumPy perplexity LISI
+# (same-language algorithmic contrast) vs. official harmonypy pure-Python LISI.
 # ==============================================================================
 def run_matched_graph_lisi_timing(cohorts: list[MultiDonorCohort]) -> None:
     t0 = time.perf_counter()
     rows: list[dict] = []
     for coh in cohorts:
-        td, tr_m, te_m = next(iter(iter_lodo_folds(coh, novel_cell_type=None)))
-        emb = UnintegratedPCAEmbedder(n_hvg=1500, n_pcs=30, standardize=True, seed=42)
-        Z_tr = np.asarray(emb.fit_transform(coh.X_log[tr_m], coh.donors[tr_m]), dtype=np.float64)
-        Z_te = np.asarray(emb.transform(coh.X_log[te_m]), dtype=np.float64)
-        d_tr = coh.donors[tr_m]
+        for td, tr_m, te_m in iter_lodo_folds(coh, novel_cell_type=None):
+            emb = UnintegratedPCAEmbedder(n_hvg=1500, n_pcs=30, standardize=True, seed=42)
+            Z_tr = np.asarray(emb.fit_transform(coh.X_log[tr_m], coh.donors[tr_m]), dtype=np.float64)
+            Z_te = np.asarray(emb.transform(coh.X_log[te_m]), dtype=np.float64)
+            d_tr = coh.donors[tr_m]
 
-        for k_graph, perp in [(50, 15.0), (90, 30.0)]:
-            # Warmup
-            dists, idxs = _fast_topk_euclidean(Z_te, Z_tr, k_graph, use_gpu=False)
-            _ = _compute_deff_from_graph(dists, idxs, d_tr)
-            _ = _compute_lisi_from_graph(dists, idxs, d_tr, perplexity=perp)
-
-            t_knn_runs, t_ds_runs, t_li_runs = [], [], []
-            for _ in range(5):
-                tk0 = time.perf_counter()
+            for k_graph, perp in [(50, 15.0), (90, 30.0)]:
+                # Warmup & verify exact parity between vectorized NumPy LISI and official harmonypy
                 dists, idxs = _fast_topk_euclidean(Z_te, Z_tr, k_graph, use_gpu=False)
-                t_knn_runs.append((time.perf_counter() - tk0) * 1000.0)
+                _ = _compute_deff_from_graph(dists, idxs, d_tr)
+                lisi_vec = _compute_lisi_vectorized_numpy(dists, idxs, d_tr, perplexity=perp)
+                lisi_hm = _compute_lisi_from_graph(dists, idxs, d_tr, perplexity=perp)
+                max_vec_diff = float(np.max(np.abs(lisi_vec - lisi_hm)))
 
-                td0 = time.perf_counter()
-                deff, _, _ = _compute_deff_from_graph(dists, idxs, d_tr)
-                t_ds_runs.append((time.perf_counter() - td0) * 1000.0)
+                t_knn_runs, t_ds_runs, t_vec_runs, t_hm_runs = [], [], [], []
+                for _ in range(3):
+                    tk0 = time.perf_counter()
+                    dists, idxs = _fast_topk_euclidean(Z_te, Z_tr, k_graph, use_gpu=False)
+                    t_knn_runs.append((time.perf_counter() - tk0) * 1000.0)
 
-                tl0 = time.perf_counter()
-                lisi = _compute_lisi_from_graph(dists, idxs, d_tr, perplexity=perp)
-                t_li_runs.append((time.perf_counter() - tl0) * 1000.0)
+                    td0 = time.perf_counter()
+                    deff, _, _ = _compute_deff_from_graph(dists, idxs, d_tr)
+                    t_ds_runs.append((time.perf_counter() - td0) * 1000.0)
 
-            med_knn = float(np.median(t_knn_runs))
-            med_ds = float(np.median(t_ds_runs))
-            med_li = float(np.median(t_li_runs))
-            rows.append({
-                "cohort": coh.name,
-                "test_donor": td,
-                "n_ref": int(Z_tr.shape[0]),
-                "n_query": int(Z_te.shape[0]),
-                "k_graph": k_graph,
-                "perplexity": perp,
-                "knn_ms": round(med_knn, 2),
-                "deff_kernel_ms": round(med_ds, 2),
-                "lisi_kernel_ms": round(med_li, 2),
-                "deff_e2e_ms": round(med_knn + med_ds, 2),
-                "lisi_e2e_ms": round(med_knn + med_li, 2),
-                "kernel_speedup": round(med_li / max(med_ds, 1e-6), 1),
-                "e2e_speedup": round((med_knn + med_li) / max(med_knn + med_ds, 1e-6), 2),
-                "spearman_rho": round(float(spearmanr(deff, lisi).statistic), 4),
-                "agree_lt2_pct": round(float(np.mean((deff < 2.0) == (lisi < 2.0)) * 100.0), 2),
-            })
+                    tv0 = time.perf_counter()
+                    lisi_vec = _compute_lisi_vectorized_numpy(dists, idxs, d_tr, perplexity=perp)
+                    t_vec_runs.append((time.perf_counter() - tv0) * 1000.0)
+
+                    tl0 = time.perf_counter()
+                    lisi_hm = _compute_lisi_from_graph(dists, idxs, d_tr, perplexity=perp)
+                    t_hm_runs.append((time.perf_counter() - tl0) * 1000.0)
+
+                med_knn = float(np.median(t_knn_runs))
+                med_ds = float(np.median(t_ds_runs))
+                med_vec = float(np.median(t_vec_runs))
+                med_hm = float(np.median(t_hm_runs))
+                rows.append({
+                    "cohort": coh.name,
+                    "test_donor": td,
+                    "n_ref": int(Z_tr.shape[0]),
+                    "n_query": int(Z_te.shape[0]),
+                    "k_graph": k_graph,
+                    "perplexity": perp,
+                    "knn_ms": round(med_knn, 2),
+                    "deff_kernel_ms": round(med_ds, 2),
+                    "lisi_vec_kernel_ms": round(med_vec, 2),
+                    "lisi_kernel_ms": round(med_hm, 2),
+                    "deff_e2e_ms": round(med_knn + med_ds, 2),
+                    "lisi_vec_e2e_ms": round(med_knn + med_vec, 2),
+                    "lisi_e2e_ms": round(med_knn + med_hm, 2),
+                    "vec_kernel_speedup": round(med_vec / max(med_ds, 1e-6), 2),
+                    "vec_e2e_speedup": round((med_knn + med_vec) / max(med_knn + med_ds, 1e-6), 2),
+                    "kernel_speedup": round(med_hm / max(med_ds, 1e-6), 1),
+                    "e2e_speedup": round((med_knn + med_hm) / max(med_knn + med_ds, 1e-6), 2),
+                    "vec_vs_hm_max_abs_diff": round(max_vec_diff, 8),
+                    "spearman_rho": round(float(spearmanr(deff, lisi_hm).statistic), 4),
+                    "agree_lt2_pct": round(float(np.mean((deff < 2.0) == (lisi_hm < 2.0)) * 100.0), 2),
+                })
 
     pd.DataFrame(rows).to_csv(RESULTS_DIR / "lisi_matched_graph_timing.csv", index=False)
-    print(f"[Module 5] Matched-graph iLISI timing done ({len(rows)} rows) in {time.perf_counter() - t0:.1f}s")
+    print(f"[Module 5] All-fold matched-graph + vectorized NumPy LISI timing done ({len(rows)} rows) in {time.perf_counter() - t0:.1f}s")
 
 
 # ==============================================================================
@@ -751,10 +972,191 @@ def run_manifest_and_sim_ci(
     print(f"[Module 7] Donor manifest ({len(m_rows)} rows) and simulation slope CIs saved.")
 
 
+# ==============================================================================
+# Module 8 (M1): D_eff vs. Anomaly-Score Coupling & Support-Conditional LODO
+# ==============================================================================
+def _coupling_fold_worker(args: tuple) -> tuple[dict, list[dict]]:
+    cohort_name, novel_ct, test_d, X_tr, d_tr, y_tr, X_te, y_te = args
+    os.environ["OMP_NUM_THREADS"] = "1"
+    k_score, k_bw, alpha = 15, 50, 0.10
+    is_nov = (y_te == novel_ct) if novel_ct is not None else np.zeros(y_te.size, dtype=bool)
+    is_known = ~is_nov
+    has_nov = bool(np.any(is_nov))
+    fac = lambda: UnintegratedPCAEmbedder(n_hvg=1500, n_pcs=30, standardize=True, seed=42)
+
+    uniq_d = sorted(np.unique(d_tr).tolist())
+    n_d = len(uniq_d)
+    n_tr = X_tr.shape[0]
+    s_lodo = np.empty(n_tr, dtype=np.float64)
+    w_lodo = np.empty(n_tr, dtype=np.float64)
+    deff_in = np.empty(n_tr, dtype=np.float64)
+
+    for d_id in uniq_d:
+        m_val = d_tr == d_id
+        m_in = ~m_val
+        emb_in = fac()
+        Z_in_tr = np.asarray(emb_in.fit_transform(X_tr[m_in], d_tr[m_in]), dtype=np.float64)
+        Z_in_val = np.asarray(emb_in.transform(X_tr[m_val]), dtype=np.float64)
+        d50_in, i50_in = _fast_topk_euclidean(Z_in_val, Z_in_tr, min(k_bw, Z_in_tr.shape[0]), use_gpu=False)
+        s_lodo[m_val] = np.mean(d50_in[:, :k_score], axis=1)
+        w_lodo[m_val] = 1.0 / (n_d * int(m_val.sum()))
+        de_in, _, _ = _compute_deff_from_graph(d50_in, i50_in, d_tr[m_in])
+        deff_in[m_val] = de_in
+
+    q_marg = weighted_upper_quantile(s_lodo, w_lodo, 1.0 - alpha)
+
+    emb_full = fac()
+    Z_tr = np.asarray(emb_full.fit_transform(X_tr, d_tr), dtype=np.float64)
+    Z_te = np.asarray(emb_full.transform(X_te), dtype=np.float64)
+    d50_te, i50_te = _fast_topk_euclidean(Z_te, Z_tr, min(k_bw, Z_tr.shape[0]), use_gpu=False)
+    sc_te = np.mean(d50_te[:, :k_score], axis=1)
+    deff_te, _, _ = _compute_deff_from_graph(d50_te, i50_te, d_tr)
+
+    rho_known = float(spearmanr(deff_te[is_known], sc_te[is_known]).statistic)
+    lodo_fpr = float(np.mean(sc_te[is_known] > q_marg) * 100.0)
+    sup2_k = is_known & (deff_te >= 2.0)
+    sup2_fpr = float(np.mean(sc_te[sup2_k] > q_marg) * 100.0) if np.any(sup2_k) else float("nan")
+
+    coup_row = {
+        "cohort": cohort_name,
+        "novel_ct": novel_ct or "None",
+        "test_donor": test_d,
+        "n_ref_donors": n_d,
+        "spearman_deff_score_known": rho_known,
+        "mean_deff_known": float(np.mean(deff_te[is_known])),
+        "mean_deff_novel": float(np.mean(deff_te[is_nov])) if has_nov else float("nan"),
+        "lodo_fpr_pct": lodo_fpr,
+        "sup2_fpr_pct": sup2_fpr,
+        "sup2_gt_lodo": int(np.isfinite(sup2_fpr) and (sup2_fpr > lodo_fpr + 1e-12)),
+    }
+
+    cond_rows: list[dict] = []
+    for tau_d in (1.5, 2.0):
+        m_sup_in = deff_in >= tau_d
+        # Donors with at least 1 inner-validation cell passing tau_d
+        pass_donors = [d for d in uniq_d if int(np.sum((d_tr == d) & m_sup_in)) >= 1]
+        sup_te_k = is_known & (deff_te >= tau_d)
+        sup_te_n = is_nov & (deff_te >= tau_d)
+        marg_sup_fpr = float(np.mean(sc_te[sup_te_k] > q_marg) * 100.0) if np.any(sup_te_k) else float("nan")
+        marg_q2_rec = float(np.sum((sc_te > q_marg) & sup_te_n) / max(int(is_nov.sum()), 1) * 100.0) if has_nov else float("nan")
+        if len(pass_donors) >= 2:
+            s_c = s_lodo[m_sup_in]
+            d_c = d_tr[m_sup_in]
+            w_c = np.empty(s_c.size, dtype=np.float64)
+            for d_id in pass_donors:
+                md = d_c == d_id
+                w_c[md] = 1.0 / (len(pass_donors) * int(md.sum()))
+            q_cond = weighted_upper_quantile(s_c, w_c, 1.0 - alpha)
+            cond_sup_fpr = float(np.mean(sc_te[sup_te_k] > q_cond) * 100.0) if np.any(sup_te_k) else float("nan")
+            cond_q2_rec = float(np.sum((sc_te > q_cond) & sup_te_n) / max(int(is_nov.sum()), 1) * 100.0) if has_nov else float("nan")
+            feasible = 1
+        else:
+            q_cond = float("nan")
+            cond_sup_fpr = float("nan")
+            cond_q2_rec = float("nan")
+            feasible = 0
+        cond_rows.append({
+            "cohort": cohort_name,
+            "novel_ct": novel_ct or "None",
+            "test_donor": test_d,
+            "tau_d": tau_d,
+            "n_ref_donors": n_d,
+            "n_inner_pass_donors": len(pass_donors),
+            "feasible": feasible,
+            "q_marginal": float(q_marg),
+            "q_conditional": float(q_cond),
+            "marg_sup_fpr_pct": marg_sup_fpr,
+            "cond_sup_fpr_pct": cond_sup_fpr,
+            "marg_q2_rec_pct": marg_q2_rec,
+            "cond_q2_rec_pct": cond_q2_rec,
+        })
+    return coup_row, cond_rows
+
+
+def run_deff_distance_coupling_and_cond_lodo(cohorts: list[tuple[MultiDonorCohort, str | None]]) -> None:
+    t0 = time.perf_counter()
+    jobs = []
+    for coh, nct in cohorts:
+        for td, tr_m, te_m in iter_lodo_folds(coh, novel_cell_type=nct):
+            jobs.append((
+                coh.name, nct, td,
+                coh.X_log[tr_m], coh.donors[tr_m], coh.cell_types[tr_m],
+                coh.X_log[te_m], coh.cell_types[te_m],
+            ))
+    n_workers = optimal_cpu_workers(len(jobs), per_worker_mb=320, max_cap=10)
+    coup_rows, cond_rows = [], []
+    with ProcessPoolExecutor(max_workers=n_workers) as pool:
+        for cr, cdr in pool.map(_coupling_fold_worker, jobs):
+            coup_rows.append(cr)
+            cond_rows.extend(cdr)
+    pd.DataFrame(coup_rows).to_csv(RESULTS_DIR / "deff_distance_coupling.csv", index=False)
+    pd.DataFrame(cond_rows).to_csv(RESULTS_DIR / "support_conditional_lodo.csv", index=False)
+    print(f"[Module 8] D_eff-distance coupling & support-conditional LODO done ({len(coup_rows)} folds) in {time.perf_counter() - t0:.1f}s")
+
+
+# ==============================================================================
+# Module 9 (m3): HCA Finite-Sample Adjusted LODO (u = 14/13 * 0.9 = 0.9692)
+# ==============================================================================
+def _hca_fs_worker(args: tuple) -> dict:
+    test_d, X_tr, d_tr, y_tr, X_te, y_te = args
+    os.environ["OMP_NUM_THREADS"] = "1"
+    is_nov = y_te == "Atrial_Cardiomyocyte"
+    is_known = ~is_nov
+    fac = lambda: UnintegratedPCAEmbedder(n_hvg=1500, n_pcs=30, standardize=True, seed=42)
+    cal = LODODonorCalibrator("euclidean_knn", k=15, alpha=0.10, finite_sample_adjust=False).fit_from_expression(
+        X_tr, d_tr, y_tr, fac
+    )
+    Zq, sc, fl_unadj = cal.score_and_flag_expression(X_te)
+    d_ref = cal.n_donors_
+    u_adj = float((d_ref + 1.0) / d_ref * 0.90)
+    q_adj = weighted_upper_quantile(cal.s_cal_, cal.weights_, u_adj)
+    fl_adj = sc > q_adj
+    return {
+        "cohort": "HCA_Heart_Nuclei",
+        "test_donor": test_d,
+        "n_ref_donors": d_ref,
+        "u_adjusted": round(u_adj, 5),
+        "q_unadj": float(cal.threshold_),
+        "q_adj": float(q_adj),
+        "unadj_fpr_pct": float(np.mean(fl_unadj[is_known]) * 100.0),
+        "adj_fpr_pct": float(np.mean(fl_adj[is_known]) * 100.0),
+        "unadj_rec_pct": float(np.mean(fl_unadj[is_nov]) * 100.0),
+        "adj_rec_pct": float(np.mean(fl_adj[is_nov]) * 100.0),
+    }
+
+
+def run_hca_finite_sample_lodo(hca: MultiDonorCohort) -> None:
+    t0 = time.perf_counter()
+    jobs = [
+        (td, hca.X_log[tr_m], hca.donors[tr_m], hca.cell_types[tr_m], hca.X_log[te_m], hca.cell_types[te_m])
+        for td, tr_m, te_m in iter_lodo_folds(hca, novel_cell_type="Atrial_Cardiomyocyte")
+    ]
+    n_workers = optimal_cpu_workers(len(jobs), per_worker_mb=320, max_cap=10)
+    with ProcessPoolExecutor(max_workers=n_workers) as pool:
+        rows = list(pool.map(_hca_fs_worker, jobs))
+    df = pd.DataFrame(rows)
+    df.to_csv(RESULTS_DIR / "hca_finite_sample_lodo.csv", index=False)
+    print(f"[Module 9] HCA finite-sample adjusted LODO done (FPR {df['adj_fpr_pct'].mean():.2f}%, Rec {df['adj_rec_pct'].mean():.2f}%) in {time.perf_counter() - t0:.1f}s")
+
+
 def main() -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--only",
+        type=str,
+        default="all",
+        help="Comma-separated subset: deploy,covid,split_emp,imbalance,timing,kfold,manifest,coupling,hca_fs (or all)",
+    )
+    args = parser.parse_args()
+    sel = set(x.strip() for x in args.only.split(",")) if args.only != "all" else {
+        "deploy", "covid", "split_emp", "imbalance", "timing", "kfold", "manifest", "coupling", "hca_fs"
+    }
+
     t_all = time.perf_counter()
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    print("=== Loading cleanly stratified cohorts for Suite 7 ===", flush=True)
+    print(f"=== Loading cleanly stratified cohorts for Suite 7 (modules={sorted(sel)}) ===", flush=True)
     baron = load_baron_pancreas()
     hca_nuc = load_hca_heart(nuclei_only=True)
     hca_full = load_hca_heart(nuclei_only=False)
@@ -763,24 +1165,42 @@ def main() -> None:
     lee_s = load_lee2020_pbmc(condition="COVID-19", severity_contains="severe", min_cells_per_donor=1000)
     kang = load_kang_pbmc(control_only=True)
 
-    run_four_quadrant_deployment([
-        (baron, "ductal"),
-        (hca_nuc, "Atrial_Cardiomyocyte"),
-        (hca_nuc, "Myeloid"),
-        (kang, "B"),
-    ])
-    run_covid_rigorous_sensitivity(lee_h, lee_s)
-    run_donor_split_empirical([
-        (baron, "ductal"),
-        (hca_nuc, "Atrial_Cardiomyocyte"),
-        (lee_h, None),
-        (lee_m, None),
-        (kang, "B"),
-    ])
-    run_donor_imbalance_stress(kang, hca_nuc)
-    run_matched_graph_lisi_timing([baron, hca_full, lee_h, kang])
-    run_hca_kfold_vs_lodo(hca_nuc)
-    run_manifest_and_sim_ci(baron, hca_full, hca_nuc, lee_h, lee_m, lee_s, kang)
+    if "deploy" in sel:
+        run_four_quadrant_deployment([
+            (baron, "ductal"),
+            (hca_nuc, "Atrial_Cardiomyocyte"),
+            (hca_nuc, "Myeloid"),
+            (kang, "B"),
+        ])
+    if "covid" in sel:
+        run_covid_rigorous_sensitivity(lee_h, lee_s)
+    if "split_emp" in sel:
+        run_donor_split_empirical([
+            (baron, "ductal"),
+            (hca_nuc, "Atrial_Cardiomyocyte"),
+            (lee_h, None),
+            (lee_m, None),
+            (kang, "B"),
+        ])
+    if "imbalance" in sel:
+        run_donor_imbalance_stress(kang, hca_nuc)
+    if "timing" in sel:
+        run_matched_graph_lisi_timing([baron, hca_full, lee_h, kang])
+    if "kfold" in sel:
+        run_hca_kfold_vs_lodo(hca_nuc)
+    if "manifest" in sel:
+        run_manifest_and_sim_ci(baron, hca_full, hca_nuc, lee_h, lee_m, lee_s, kang)
+    if "coupling" in sel:
+        run_deff_distance_coupling_and_cond_lodo([
+            (baron, "ductal"),
+            (hca_nuc, "Atrial_Cardiomyocyte"),
+            (hca_nuc, "Myeloid"),
+            (lee_h, None),
+            (lee_m, None),
+            (kang, "B"),
+        ])
+    if "hca_fs" in sel:
+        run_hca_finite_sample_lodo(hca_nuc)
     print(f"\n[DONE] Suite 7 finished in {time.perf_counter() - t_all:.1f}s")
 
 

@@ -64,7 +64,7 @@ For the asymptotic false-positive novelty floor, fix $\alpha \in (0, 1)$, condit
 Whenever donor shift induces $\Delta_s(\alpha, \mathcal{R}) > 0$, increasing calibration cell count $N_{\mathrm{cal}}$ alone cannot restore nominal error rate $\alpha$.
 \end{proof}
 
-\subsection{Proof of Theorem 1 (Single-donor manifold contraction paradox)}
+\subsection{Proof of Theorem 1 and Corollary 1 (Manifold contraction paradox)}
 
 \begin{proof}
 Let $\mathcal{R}_{N_{\mathrm{ref}}} = \{z_1,\dots,z_{N_{\mathrm{ref}}}\}$ be drawn i.i.d.\ from $P_1$ supported on a compact, noiseless $m$-dimensional smooth submanifold $\mathcal{M}_1 \subset \mathbb{R}^{p}$ ($m \in \{1,\dots,p-1\}$) obeying $P_1(B(z, r)) \ge c_0 r^{m}$ for all $z \in \mathcal{M}_1$ and $r \in (0, r_0]$ with constants $c_0 > 0$ and $r_0 > 0$, where $B(z, r) = \{z' \in \mathbb{R}^p : \|z' - z\|_2 \le r\}$ denotes the closed Euclidean ball. Write $n = N_{\mathrm{ref}}$ for split calibration on $N_{\mathrm{c}} = N_{\mathrm{cal}} > 2/\alpha$ independent draws $\{z_{\mathrm{cal}, i}\}_{i=1}^{N_{\mathrm{c}}} \stackrel{\mathrm{i.i.d.}}{\sim} P_1$, and $n = N_{\mathrm{ref}} - 1$, $N_{\mathrm{c}} = N_{\mathrm{ref}}$ for leave-one-cell-out (LOO) calibration on $\mathcal{R}_{N_{\mathrm{ref}}}$.
@@ -109,6 +109,9 @@ Suppose $P_{\mathrm{test}} = P_1$ ($\pi_{\mathrm{out}} = 0$). Under split calibr
     \le \frac{N_{\mathrm{ref}} + 1 - j^*}{N_{\mathrm{ref}} + 1}
     \le \alpha.
 \end{equation}
+
+\emph{Proof of Corollary~1 (Fixed finite-$D$ extension).}
+Let $\bar{P}_D = \sum_{d=1}^{D} \omega_d P_d$ ($\omega_d > 0$, $\sum_d \omega_d = 1$) be supported on the compact union $\mathcal{M}_{\le D} = \bigcup_{d=1}^{D} \mathcal{M}_d$, where each $P_d$ satisfies $P_d(B(z, r)) \ge c_d r^m$ for all $z \in \mathcal{M}_d$ and $r \in (0, r_d]$. Setting $c_{\min} := \min_{d \le D} (\omega_d c_d) > 0$ and $r_{\min} := \min_{d \le D} r_d > 0$, every $z \in \mathcal{M}_{\le D}$ belongs to some $\mathcal{M}_d$ and therefore satisfies $\bar{P}_D(B(z, r)) \ge \omega_d P_d(B(z, r)) \ge c_{\min} r^m$ for all $r \in (0, r_{\min}]$. Replacing $(P_1, \mathcal{M}_1, c_0, r_0)$ by $(\bar{P}_D, \mathcal{M}_{\le D}, c_{\min}, r_{\min})$ in Steps~1--3 immediately yields $q_{\alpha}^{\mathrm{cell}}(N_{\mathrm{ref}}) = O_p((k/N_{\mathrm{ref}})^{1/m}) \xrightarrow{p} 0$ and $\liminf_{N_{\mathrm{ref}}\to\infty} \mathbb{E}[\mathrm{FPR}_{\mathrm{test}}(\alpha; N_{\mathrm{ref}})] \ge \pi_{\mathrm{out}}(D)$.
 \end{proof}
 
 \subsection{Properties of Hill-2 \texorpdfstring{$D_{\mathrm{eff}}(z)$}{D\_eff(z)} and finite-sample fixed-embedding LODO bound}
@@ -204,22 +207,22 @@ For each outer held-out donor $d_{\mathrm{test}} \in \{1,\dots,D\}$ and optional
 
 \begin{table}[!h]
 \centering
-\caption{Top: Nonlinear deep generative validation on Baron raw UMI counts (CPU 10 threads; 1,500 donor-isolated HVGs, 1 hidden layer of 128 units, $p = 20$ latent dimensions, batch size 256, 60 reference epochs; scArches adds \texttt{batch\_key="donor"}, layer normalization, and 30 query-surgery epochs with zero weight decay; 4-donor mean). Both unintegrated scVI \citep{lopez2018deep} ($D=1$ scaling FPR: \ScviDOneLow\% $\to$ \ScviDOneHigh\% vs.\ $D=3$: \ScviDThreeHigh\%) and donor-aware scArches query surgery \citep{lotfollahi2022mapping} suffer cell-level LOO inflation and near-100\% acinar single-donor concentration; frozen-encoder LODO collapses recall, while nested 2-donor stochastic VAE refitting rescues recall at the cost of upward FPR bias and variance relative to linear PCA (\ScviBaronNesLodoFpr\% scVI and \ScArchesBaronNesLodoFpr\% scArches vs.\ \BaronLodoFpr\% PCA). Bottom: Official symphonypy 0.2.5 numerical parity against \emph{DonorSupport}'s Symphony-LODO embedder.}
+\caption{Top: Nonlinear deep generative validation on Baron raw UMI counts with strictly matched inner and outer training budgets (CPU 10 threads; 1,500 donor-isolated HVGs, 1 hidden layer of 128 units, $p = 20$ latent dimensions, batch size 256, 60 reference epochs in both outer and inner folds; scArches adds \texttt{batch\_key="donor"}, layer normalization, and 30 query-surgery epochs with zero weight decay in both outer and inner folds; 4-donor mean). Unintegrated scVI \citep{lopez2018deep} ($D=1$ scaling FPR: \ScviDOneLow\% $\to$ \ScviDOneHigh\% vs.\ $D=3$: \ScviDThreeHigh\%) and scArches \citep{lotfollahi2022mapping} both suffer cell-level LOO inflation and near-100\% acinar single-donor concentration; frozen-encoder LODO collapses recall. Under matched epochs, nested LODO cuts unintegrated scVI FPR from \ScviBaronCellFpr\% to \ScviBaronNesLodoFpr\% (\ScviBaronNesLodoRec\% recall; z-standardized \ScviBaronZstdLodoFpr\% / \ScviBaronZstdLodoRec\%, cosine \ScviBaronCosLodoFpr\% / \ScviBaronCosLodoRec\%), whereas donor-conditioned scArches query surgery at $D_{\mathrm{ref}} = 3$ stays at \ScArchesBaronNesLodoFpr\% FPR (z-std \ScArchesBaronZstdLodoFpr\%, cosine \ScArchesBaronCosLodoFpr\%). Bottom: Official symphonypy 0.2.5 numerical parity against \emph{DonorSupport}'s Symphony-LODO embedder.}
 \label{tab:supp_scvi}
 \footnotesize
-\setlength{\tabcolsep}{3.0pt}
-\begin{tabular}{@{}lrrrrrrrr@{}}
+\setlength{\tabcolsep}{2.3pt}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
 \toprule
-Model (Baron pancreas) & AUROC & Cell FPR & Frz.\ LODO & Frz.\ Rec. & Nes.\ LODO & Nes.\ Rec. & $D_{\mathrm{eff}}\!<\!2$ & Acinar \\
- & (\%) & (\%) & FPR (\%) & (\%) & FPR (\%) & (\%) & all (\%) & $D_{\mathrm{eff}}\!<\!2$ (\%) \\
+Model (Baron pancreas) & AUROC & Cell FPR & Frz.\ LODO & Frz.\ Rec. & Nes.\ Euc. & Nes.\ Z-std & Nes.\ Cos. & $D_{\mathrm{eff}}\!<\!2$ & Acinar \\
+ & (\%) & (\%) & FPR (\%) & (\%) & FPR/Rec & FPR/Rec & FPR/Rec & all (\%) & $<\!2$ (\%) \\
 \midrule
-scVI ($p=20$, unintegrated) & \ScviBaronAuroc{} & \ScviBaronCellFpr{} & \ScviBaronFrzLodoFpr{} & \ScviBaronFrzLodoRec{} & \ScviBaronNesLodoFpr{} & \ScviBaronNesLodoRec{} & \ScviBaronMono{} & \ScviBaronAcinarMono{} \\
-scArches ($p=20$, donor surgery) & \ScArchesBaronAuroc{} & \ScArchesBaronCellFpr{} & \ScArchesBaronFrzLodoFpr{} & \ScArchesBaronFrzLodoRec{} & \ScArchesBaronNesLodoFpr{} & \ScArchesBaronNesLodoRec{} & \ScArchesBaronMono{} & \ScArchesBaronAcinarMono{} \\
-30D PCA (linear baseline) & \BaronAuroc{} & \BaronCellFpr{} & \BaronFrzLodoFpr{} & \BaronFrzLodoRec{} & \BaronLodoFpr{} & \BaronLodoNovRec{} & \BaronMonoPca{} & \BaronAcinarMonoPca{} \\
+scVI ($p=20$, unintegrated) & \ScviBaronAuroc{} & \ScviBaronCellFpr{} & \ScviBaronFrzLodoFpr{} & \ScviBaronFrzLodoRec{} & \ScviBaronNesLodoFpr{}/\ScviBaronNesLodoRec{} & \ScviBaronZstdLodoFpr{}/\ScviBaronZstdLodoRec{} & \ScviBaronCosLodoFpr{}/\ScviBaronCosLodoRec{} & \ScviBaronMono{} & \ScviBaronAcinarMono{} \\
+scArches ($p=20$, donor surgery) & \ScArchesBaronAuroc{} & \ScArchesBaronCellFpr{} & \ScArchesBaronFrzLodoFpr{} & \ScArchesBaronFrzLodoRec{} & \ScArchesBaronNesLodoFpr{}/\ScArchesBaronNesLodoRec{} & \ScArchesBaronZstdLodoFpr{}/\ScArchesBaronZstdLodoRec{} & \ScArchesBaronCosLodoFpr{}/\ScArchesBaronCosLodoRec{} & \ScArchesBaronMono{} & \ScArchesBaronAcinarMono{} \\
+30D PCA (linear baseline) & \BaronAuroc{} & \BaronCellFpr{} & \BaronFrzLodoFpr{} & \BaronFrzLodoRec{} & \BaronLodoFpr{}/\BaronLodoNovRec{} & --- & --- & \BaronMonoPca{} & \BaronAcinarMonoPca{} \\
 \midrule
-\multicolumn{9}{@{}l}{\textbf{Official symphonypy 0.2.5 parity check (identical training PCA basis):}} \\
-\multicolumn{9}{@{}l}{Baron (4D): AUROC \SymParBaronAurocDs\% vs.\ \SymParBaronAurocSp\%, Cell FPR \SymParBaronFprDs\% vs.\ \SymParBaronFprSp\%, mean $D_{\mathrm{eff}}$ \SymParBaronDeffDs{} vs.\ \SymParBaronDeffSp{} ($k$-NN score $r = \SymParBaronR{}$).} \\
-\multicolumn{9}{@{}l}{Kang (8D): AUROC \SymParKangAurocDs\% vs.\ \SymParKangAurocSp\%, Cell FPR \SymParKangFprDs\% vs.\ \SymParKangFprSp\%, mean $D_{\mathrm{eff}}$ \SymParKangDeffDs{} vs.\ \SymParKangDeffSp{} ($k$-NN score $r = \SymParKangR{}$).} \\
+\multicolumn{10}{@{}l}{\textbf{Official symphonypy 0.2.5 parity check (identical training PCA basis):}} \\
+\multicolumn{10}{@{}l}{Baron (4D): AUROC \SymParBaronAurocDs\% vs.\ \SymParBaronAurocSp\%, Cell FPR \SymParBaronFprDs\% vs.\ \SymParBaronFprSp\%, mean $D_{\mathrm{eff}}$ \SymParBaronDeffDs{} vs.\ \SymParBaronDeffSp{} ($k$-NN score $r = \SymParBaronR{}$).} \\
+\multicolumn{10}{@{}l}{Kang (8D): AUROC \SymParKangAurocDs\% vs.\ \SymParKangAurocSp\%, Cell FPR \SymParKangFprDs\% vs.\ \SymParKangFprSp\%, mean $D_{\mathrm{eff}}$ \SymParKangDeffDs{} vs.\ \SymParKangDeffSp{} ($k$-NN score $r = \SymParKangR{}$).} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -344,27 +347,27 @@ Kang PBMC (1 lane) & \LisiKangDeffLtTwo{} & \LisiKangSevConc{} & \LisiKangTopEig
 
 \begin{table}[!h]
 \centering
-\caption{Matched-graph fixed-index timing and concordance between closed-form adaptive-median $D_{\mathrm{eff}}(x)$ and official harmonypy \texttt{compute\_simpson} on identical precomputed Euclidean neighbor graphs ($k = 50$ at $\mathrm{perp}=15$; $k = 90$ at $\mathrm{perp}=30$; warmed-up median of 5 runs per fold, reporting both pure kernel time and end-to-end time including exact $k$-NN search).}
+\caption{All-fold matched-graph fixed-index timing and concordance on identical precomputed Euclidean neighbor graphs ($k = 50$ at $\mathrm{perp}=15$; $k = 90$ at $\mathrm{perp}=30$; mean across all outer LODO folds, warmed-up median of 3 runs per fold). Compares closed-form adaptive-median $D_{\mathrm{eff}}(x)$ against both a same-language vectorized NumPy binary-search perplexity LISI (exact numerical parity with harmonypy, $\max|\Delta| = 0.0$, isolating pure algorithmic root-finding overhead) and official harmonypy \texttt{compute\_simpson} (pure-Python loop reference).}
 \label{tab:supp_lisi_timing}
 \footnotesize
-\setlength{\tabcolsep}{3.0pt}
-\begin{tabular}{@{}llrrrrrrrrr@{}}
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}llrrrrrrrrrr@{}}
 \toprule
-Cohort & Graph & $k$-NN & $D_{\mathrm{eff}}$ kern. & iLISI kern. & $D_{\mathrm{eff}}$ E2E & iLISI E2E & Kern. & E2E & $\rho$ & Agree \\
- & ($k$, perp) & (ms) & (ms) & (ms) & (ms) & (ms) & speedup & speedup & & $<2$ (\%) \\
+Cohort & Graph & $k$-NN & $D_{\mathrm{eff}}$ & Vec.\ LISI & hm.\ LISI & Alg.\ kern. & Alg.\ E2E & hm.\ kern. & hm.\ E2E & $\rho$ & Agree \\
+(all folds) & ($k$, perp) & (ms) & (ms) & (ms) & (ms) & speedup & speedup & speedup & speedup & & $<2$ (\%) \\
 \midrule
-\multirow{2}{*}{Baron pancreas}
- & $k=50$, p15 & \MgtBaronFiftyKnnMs{} & \MgtBaronFiftyDsKernMs{} & \MgtBaronFiftyLiKernMs{} & \MgtBaronFiftyDsEtoEMs{} & \MgtBaronFiftyLiEtoEMs{} & \MgtBaronFiftyKernSpd{}$\times$ & \MgtBaronFiftyEtoESpd{}$\times$ & \MgtBaronFiftyRho{} & \MgtBaronFiftyAgree{} \\
- & $k=90$, p30 & \MgtBaronNinetyKnnMs{} & \MgtBaronNinetyDsKernMs{} & \MgtBaronNinetyLiKernMs{} & \MgtBaronNinetyDsEtoEMs{} & \MgtBaronNinetyLiEtoEMs{} & \MgtBaronNinetyKernSpd{}$\times$ & \MgtBaronNinetyEtoESpd{}$\times$ & \MgtBaronNinetyRho{} & \MgtBaronNinetyAgree{} \\
-\multirow{2}{*}{HCA heart full}
- & $k=50$, p15 & \MgtHcaFullFiftyKnnMs{} & \MgtHcaFullFiftyDsKernMs{} & \MgtHcaFullFiftyLiKernMs{} & \MgtHcaFullFiftyDsEtoEMs{} & \MgtHcaFullFiftyLiEtoEMs{} & \MgtHcaFullFiftyKernSpd{}$\times$ & \MgtHcaFullFiftyEtoESpd{}$\times$ & \MgtHcaFullFiftyRho{} & \MgtHcaFullFiftyAgree{} \\
- & $k=90$, p30 & \MgtHcaFullNinetyKnnMs{} & \MgtHcaFullNinetyDsKernMs{} & \MgtHcaFullNinetyLiKernMs{} & \MgtHcaFullNinetyDsEtoEMs{} & \MgtHcaFullNinetyLiEtoEMs{} & \MgtHcaFullNinetyKernSpd{}$\times$ & \MgtHcaFullNinetyEtoESpd{}$\times$ & \MgtHcaFullNinetyRho{} & \MgtHcaFullNinetyAgree{} \\
-\multirow{2}{*}{Lee2020 Healthy}
- & $k=50$, p15 & \MgtLeeHFiftyKnnMs{} & \MgtLeeHFiftyDsKernMs{} & \MgtLeeHFiftyLiKernMs{} & \MgtLeeHFiftyDsEtoEMs{} & \MgtLeeHFiftyLiEtoEMs{} & \MgtLeeHFiftyKernSpd{}$\times$ & \MgtLeeHFiftyEtoESpd{}$\times$ & \MgtLeeHFiftyRho{} & \MgtLeeHFiftyAgree{} \\
- & $k=90$, p30 & \MgtLeeHNinetyKnnMs{} & \MgtLeeHNinetyDsKernMs{} & \MgtLeeHNinetyLiKernMs{} & \MgtLeeHNinetyDsEtoEMs{} & \MgtLeeHNinetyLiEtoEMs{} & \MgtLeeHNinetyKernSpd{}$\times$ & \MgtLeeHNinetyEtoESpd{}$\times$ & \MgtLeeHNinetyRho{} & \MgtLeeHNinetyAgree{} \\
-\multirow{2}{*}{Kang PBMC}
- & $k=50$, p15 & \MgtKangFiftyKnnMs{} & \MgtKangFiftyDsKernMs{} & \MgtKangFiftyLiKernMs{} & \MgtKangFiftyDsEtoEMs{} & \MgtKangFiftyLiEtoEMs{} & \MgtKangFiftyKernSpd{}$\times$ & \MgtKangFiftyEtoESpd{}$\times$ & \MgtKangFiftyRho{} & \MgtKangFiftyAgree{} \\
- & $k=90$, p30 & \MgtKangNinetyKnnMs{} & \MgtKangNinetyDsKernMs{} & \MgtKangNinetyLiKernMs{} & \MgtKangNinetyDsEtoEMs{} & \MgtKangNinetyLiEtoEMs{} & \MgtKangNinetyKernSpd{}$\times$ & \MgtKangNinetyEtoESpd{}$\times$ & \MgtKangNinetyRho{} & \MgtKangNinetyAgree{} \\
+\multirow{2}{*}{Baron (4D)}
+ & $k=50$, p15 & \MgtBaronFiftyKnnMs{} & \MgtBaronFiftyDsKernMs{} & \MgtBaronFiftyVecKernMs{} & \MgtBaronFiftyLiKernMs{} & \MgtBaronFiftyVecKernSpd{}$\times$ & \MgtBaronFiftyVecEtoESpd{}$\times$ & \MgtBaronFiftyKernSpd{}$\times$ & \MgtBaronFiftyEtoESpd{}$\times$ & \MgtBaronFiftyRho{} & \MgtBaronFiftyAgree{} \\
+ & $k=90$, p30 & \MgtBaronNinetyKnnMs{} & \MgtBaronNinetyDsKernMs{} & \MgtBaronNinetyVecKernMs{} & \MgtBaronNinetyLiKernMs{} & \MgtBaronNinetyVecKernSpd{}$\times$ & \MgtBaronNinetyVecEtoESpd{}$\times$ & \MgtBaronNinetyKernSpd{}$\times$ & \MgtBaronNinetyEtoESpd{}$\times$ & \MgtBaronNinetyRho{} & \MgtBaronNinetyAgree{} \\
+\multirow{2}{*}{HCA full (14D)}
+ & $k=50$, p15 & \MgtHcaFullFiftyKnnMs{} & \MgtHcaFullFiftyDsKernMs{} & \MgtHcaFullFiftyVecKernMs{} & \MgtHcaFullFiftyLiKernMs{} & \MgtHcaFullFiftyVecKernSpd{}$\times$ & \MgtHcaFullFiftyVecEtoESpd{}$\times$ & \MgtHcaFullFiftyKernSpd{}$\times$ & \MgtHcaFullFiftyEtoESpd{}$\times$ & \MgtHcaFullFiftyRho{} & \MgtHcaFullFiftyAgree{} \\
+ & $k=90$, p30 & \MgtHcaFullNinetyKnnMs{} & \MgtHcaFullNinetyDsKernMs{} & \MgtHcaFullNinetyVecKernMs{} & \MgtHcaFullNinetyLiKernMs{} & \MgtHcaFullNinetyVecKernSpd{}$\times$ & \MgtHcaFullNinetyVecEtoESpd{}$\times$ & \MgtHcaFullNinetyKernSpd{}$\times$ & \MgtHcaFullNinetyEtoESpd{}$\times$ & \MgtHcaFullNinetyRho{} & \MgtHcaFullNinetyAgree{} \\
+\multirow{2}{*}{Lee Hlth (4D)}
+ & $k=50$, p15 & \MgtLeeHFiftyKnnMs{} & \MgtLeeHFiftyDsKernMs{} & \MgtLeeHFiftyVecKernMs{} & \MgtLeeHFiftyLiKernMs{} & \MgtLeeHFiftyVecKernSpd{}$\times$ & \MgtLeeHFiftyVecEtoESpd{}$\times$ & \MgtLeeHFiftyKernSpd{}$\times$ & \MgtLeeHFiftyEtoESpd{}$\times$ & \MgtLeeHFiftyRho{} & \MgtLeeHFiftyAgree{} \\
+ & $k=90$, p30 & \MgtLeeHNinetyKnnMs{} & \MgtLeeHNinetyDsKernMs{} & \MgtLeeHNinetyVecKernMs{} & \MgtLeeHNinetyLiKernMs{} & \MgtLeeHNinetyVecKernSpd{}$\times$ & \MgtLeeHNinetyVecEtoESpd{}$\times$ & \MgtLeeHNinetyKernSpd{}$\times$ & \MgtLeeHNinetyEtoESpd{}$\times$ & \MgtLeeHNinetyRho{} & \MgtLeeHNinetyAgree{} \\
+\multirow{2}{*}{Kang (8D)}
+ & $k=50$, p15 & \MgtKangFiftyKnnMs{} & \MgtKangFiftyDsKernMs{} & \MgtKangFiftyVecKernMs{} & \MgtKangFiftyLiKernMs{} & \MgtKangFiftyVecKernSpd{}$\times$ & \MgtKangFiftyVecEtoESpd{}$\times$ & \MgtKangFiftyKernSpd{}$\times$ & \MgtKangFiftyEtoESpd{}$\times$ & \MgtKangFiftyRho{} & \MgtKangFiftyAgree{} \\
+ & $k=90$, p30 & \MgtKangNinetyKnnMs{} & \MgtKangNinetyDsKernMs{} & \MgtKangNinetyVecKernMs{} & \MgtKangNinetyLiKernMs{} & \MgtKangNinetyVecKernSpd{}$\times$ & \MgtKangNinetyVecEtoESpd{}$\times$ & \MgtKangNinetyKernSpd{}$\times$ & \MgtKangNinetyEtoESpd{}$\times$ & \MgtKangNinetyRho{} & \MgtKangNinetyAgree{} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -422,6 +425,28 @@ CorrDelta (SingleR-style) & \BaronRiskCorrFifty{} / \BaronRecCorrFifty{} & \HcaR
 
 \begin{table}[!h]
 \centering
+\caption{Near-field/far-field coupling between $D_{\mathrm{eff}}(x)$ and $k$-NN anomaly score $s(x;\mathcal{R})$, and support-conditional nested LODO calibration ($\alpha = 10\%$, donor means). Because far-field cells experience adaptive-kernel homogenization, $D_{\mathrm{eff}}(x)$ correlates positively with $s(x;\mathcal{R})$ across every cohort and marginal $q_{\alpha}^{\mathrm{LODO}}$ produces $\mathrm{Sup.\ FPR} > \mathrm{LODO\ FPR}$ in \CoupAllSupGt{}/34 primary donors. Calibrating a support-conditional quantile strictly on inner-fold validation cells passing $D_{\mathrm{eff}} \ge \tau_D$ (feasible at $\tau_D = 2.0$ when $D_{\mathrm{ref}} \ge 4$ so inner $D_{\mathrm{in}} \ge 3$, and across all cohorts at $\tau_D = 1.5$) restores supported-subset FPR strictly below 10\% in every feasible regime.}
+\label{tab:supp_coupling}
+\footnotesize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+Cohort (novel) & $\rho(D_{\mathrm{eff}}, s)$ & Mean $D_{\mathrm{eff}}$ & Sup.$>$LODO & \multicolumn{2}{c}{$\tau_D = 1.5$ Sup.\ FPR (\%)} & \multicolumn{2}{c}{$\tau_D = 2.0$ Sup.\ FPR (\%)} & \multicolumn{2}{c}{$\tau_D = 2.0$ Q2 Rec.} \\
+\cmidrule(lr){5-6} \cmidrule(lr){7-8} \cmidrule(lr){9-10}
+ & (known) & kn.\ / nov. & donors & Marg. & Cond. & Marg. & Cond. & Marg. & Cond. \\
+\midrule
+Baron (ductal) & \CoupBaronRho{} & \CoupBaronDeffKn{} / \CoupBaronDeffNv{} & \CoupBaronSupGt{}/\CoupBaronND{} & \CondBaronOneFiveMargFpr{} & \textbf{\CondBaronOneFiveCondFpr{}} & \CondBaronTwoZeroMargFpr{} & --- ($D_{\mathrm{in}}{=}2$) & \CondBaronTwoZeroMargRec{} & --- \\
+HCA (Atrial CM) & \CoupHcaAtrialRho{} & \CoupHcaAtrialDeffKn{} / \CoupHcaAtrialDeffNv{} & \CoupHcaAtrialSupGt{}/\CoupHcaAtrialND{} & \CondHcaAtrialOneFiveMargFpr{} & \textbf{\CondHcaAtrialOneFiveCondFpr{}} & \CondHcaAtrialTwoZeroMargFpr{} & \textbf{\CondHcaAtrialTwoZeroCondFpr{}} & \CondHcaAtrialTwoZeroMargRec{} & \CondHcaAtrialTwoZeroCondRec{} \\
+HCA (Myeloid) & \CoupHcaMyeRho{} & \CoupHcaMyeDeffKn{} / \CoupHcaMyeDeffNv{} & \CoupHcaMyeSupGt{}/\CoupHcaMyeND{} & \CondHcaMyeOneFiveMargFpr{} & \textbf{\CondHcaMyeOneFiveCondFpr{}} & \CondHcaMyeTwoZeroMargFpr{} & \textbf{\CondHcaMyeTwoZeroCondFpr{}} & \CondHcaMyeTwoZeroMargRec{} & \CondHcaMyeTwoZeroCondRec{} \\
+Lee Healthy (4D) & \CoupLeeHRho{} & \CoupLeeHDeffKn{} / --- & \CoupLeeHSupGt{}/\CoupLeeHND{} & \CondLeeHOneFiveMargFpr{} & \textbf{\CondLeeHOneFiveCondFpr{}} & \CondLeeHTwoZeroMargFpr{} & --- ($D_{\mathrm{in}}{=}2$) & --- & --- \\
+Lee Mild (4D) & \CoupLeeMRho{} & \CoupLeeMDeffKn{} / --- & \CoupLeeMSupGt{}/\CoupLeeMND{} & \CondLeeMOneFiveMargFpr{} & \textbf{\CondLeeMOneFiveCondFpr{}} & \CondLeeMTwoZeroMargFpr{} & --- ($D_{\mathrm{in}}{=}2$) & --- & --- \\
+Kang (B cells) & \CoupKangRho{} & \CoupKangDeffKn{} / \CoupKangDeffNv{} & \CoupKangSupGt{}/\CoupKangND{} & \CondKangOneFiveMargFpr{} & \textbf{\CondKangOneFiveCondFpr{}} & \CondKangTwoZeroMargFpr{} & \textbf{\CondKangTwoZeroCondFpr{}} & \CondKangTwoZeroMargRec{} & \CondKangTwoZeroCondRec{} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!h]
+\centering
 \caption{Four-quadrant end-to-end deployment audit on fixed held-out outer-LODO predictions (donor means at $\alpha = 10\%$, zero test-label tuning). VoteConf, InvRadius, and Random gates match the unlabeled outer-query $D_{\mathrm{eff}} < 2$ abstention rate using thresholds calibrated strictly on inner-LODO reference cells. Q1 Tot.\ Err.\ counts both misclassified known cells and missed novel cells accepted in Q1; Q1 Kn.\ Err.\ counts misclassified known cells only; Q2 PPV is the fraction of Q2 anomaly calls that are truly novel.}
 \label{tab:supp_deploy}
 \footnotesize
@@ -463,6 +488,12 @@ Cohort (novel) & Gate strategy & Q1 Cov. & Q1 Tot.\ Err. & Q1 Kn.\ Err. & Q2 FPR
  & VoteConf (matched) & \DepKangVoteQOneCov{} & \DepKangVoteQOneTotErr{} & \DepKangVoteQOneKnErr{} & \DepKangVoteQTwoFpr{} & \DepKangVoteQTwoRec{} & \DepKangVoteQTwoPpv{} & \DepKangVoteRev{} \\
  & InvRadius (matched) & \DepKangInvRQOneCov{} & \DepKangInvRQOneTotErr{} & \DepKangInvRQOneKnErr{} & \DepKangInvRQTwoFpr{} & \DepKangInvRQTwoRec{} & \DepKangInvRQTwoPpv{} & \DepKangInvRRev{} \\
  & Random (matched) & \DepKangRandQOneCov{} & \DepKangRandQOneTotErr{} & \DepKangRandQOneKnErr{} & \DepKangRandQTwoFpr{} & \DepKangRandQTwoRec{} & \DepKangRandQTwoPpv{} & \DepKangRandRev{} \\
+\midrule
+\multicolumn{9}{@{}l}{\textbf{Baron per-donor breakdown ($D_{\mathrm{eff}} \ge 2.0$, contextualizing Fig.~4a running example human4):}} \\
+\multicolumn{9}{@{}l}{human1: Q1 cov \DepBaronHOneQOneCov\%, Tot.\ Err.\ \DepBaronHOneQOneTotErr\%, Q2 Rec.\ \DepBaronHOneQTwoRec\%, PPV \DepBaronHOneQTwoPpv\%, Rev.\ \DepBaronHOneRev\%.} \\
+\multicolumn{9}{@{}l}{human2: Q1 cov \DepBaronHTwoQOneCov\%, Tot.\ Err.\ \DepBaronHTwoQOneTotErr\%, Q2 Rec.\ \DepBaronHTwoQTwoRec\%, PPV \DepBaronHTwoQTwoPpv\%, Rev.\ \DepBaronHTwoRev\%.} \\
+\multicolumn{9}{@{}l}{human3: Q1 cov \DepBaronHThreeQOneCov\%, Tot.\ Err.\ \DepBaronHThreeQOneTotErr\%, Q2 Rec.\ \DepBaronHThreeQTwoRec\%, PPV \DepBaronHThreeQTwoPpv\%, Rev.\ \DepBaronHThreeRev\%.} \\
+\multicolumn{9}{@{}l}{human4: Q1 cov \DepBaronHFourQOneCov\%, Tot.\ Err.\ \DepBaronHFourQOneTotErr\%, Q2 Rec.\ \DepBaronHFourQTwoRec\%, PPV \DepBaronHFourQTwoPpv\%, Rev.\ \DepBaronHFourRev\%.} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -516,7 +547,7 @@ Disease-shift check & Healthy (4D) $\to$ Severe COVID-19 & \NLeeSDonors{} & \Lee
 
 \begin{table}[!htbp]
 \centering
-\caption{Patient-aggregated exploratory biological and technical QC profiling of Severe COVID-19 PBMC mapped onto the 4-donor Healthy PBMC reference (four severe patients SW103, SW117, SW118, SW119 paired internally between flagged and unflagged cells; four Healthy reference donors shown as an independent reference baseline; no cell-level $P$-values). Module genes: 14/14 Type-I IFN/ISG and 5/5 inflammation genes present in the 4,501-gene archive (16/19 enter default Healthy top-1,500 HVGs; non-circular exclusion tested in Table~\ref{tab:supp_covid_sens}). Sequential marker-gate coverage in severe PBMC: Myeloid 38.9\%, T 14.6\%, B 12.3\%, NK 7.0\%, ungated Other 27.1\%. Technical covariates (\texttt{n\_counts}, \texttt{mt\_frac}) come directly from the distributed Lee2020 \texttt{.h5ad} metadata.}
+\caption{Patient-aggregated exploratory biological and technical QC profiling of Severe COVID-19 PBMC mapped onto the 4-donor Healthy PBMC reference (four severe patients SW103, SW117, SW118, SW119 paired internally between flagged and unflagged cells; four Healthy reference donors shown as an independent reference baseline; no cell-level $P$-values). Module genes: 14/14 Type-I IFN/ISG and 5/5 inflammation genes present in the 4,501-gene archive (16/19 enter default Healthy top-1,500 HVGs; non-circular exclusion tested in Table~\ref{tab:supp_covid_sens}). Sequential marker-gate coverage in severe PBMC (patient-mean shares): Myeloid 38.9\%, T 14.6\%, B 12.3\%, NK 7.0\%, ungated Other 27.1\% (cell-pooled shares: 38.1\%, 14.8\%, 12.3\%, 6.4\%, 28.4\%; \CovSevOtherPltPct\% of severe Other cells express \textit{PPBP}/\textit{PF4} $> 1$ with median UMI \CovSevOtherUmi{}, comprising \CovQTwoOtherPct\% of Q2 anomalies). Technical covariates (\texttt{n\_counts}, \texttt{mt\_frac}) come directly from the distributed Lee2020 \texttt{.h5ad} metadata.}
 \label{tab:supp_covid_bio}
 \footnotesize
 \setlength{\tabcolsep}{2.7pt}
@@ -558,26 +589,38 @@ Stratum & Group & Cells / pat. & Patients & Type-I IFN / ISG & Inflammation & Me
 
 \begin{table}[!h]
 \centering
-\caption{Severe COVID-19 non-circular sensitivity checks. Top: Excluding all 19 biological validation genes and 5 lineage markers before HVG selection and 30D SVD (Feature-Excluded PCA, \CovExclFlagMean\% mean severe flag rate vs.\ \LeeSevLodoMean\% default), alongside exact within-patient $\times$ within-lineage UMI-tertile-stratified paired differences ($\Delta_{\mathrm{UMI}}$). Bottom: Matched 3-donor Healthy reference sensitivity across all four leave-one-healthy-donor-out folds (evaluating both the held-out healthy donor and all four severe patients against identical 3-donor references).}
+\caption{Severe COVID-19 non-circular, doubly stratified, and platelet/low-UMI-filtered sensitivity checks. Top: Complete six-stratum reporting comparing Default PCA vs.\ Feature-Excluded PCA (all 19 validation genes + 5 lineage markers dropped prior to HVG selection; \CovExclFlagMean\% vs.\ \LeeSevLodoMean\% unfiltered severe flag rate). \texttt{All PBMC} stratifies by UMI tertile only (not lineage, reflecting myeloid/platelet vs.\ lymphoid composition); \texttt{Nucleated (Lin$\times$UMI)} applies exact within-patient, within-lineage $\times$ UMI-tertile double stratification across the four nucleated lineages. Under feature exclusion, Myeloid and NK ISG contrasts flatten/reverse while \textit{CD3D}$^+$ T and \textit{MS4A1}$^+$ B cells retain positive shifts. Bottom: Platelet- and low-UMI-filtered check (removing \textit{PPBP}/\textit{PF4} $> 1$ and $\texttt{n\_counts} < 1{,}000$ from both Healthy and Severe) and matched 3-donor Healthy reference sensitivity.}
 \label{tab:supp_covid_sens}
 \footnotesize
-\setlength{\tabcolsep}{3.0pt}
+\setlength{\tabcolsep}{2.4pt}
 \begin{tabular}{@{}llrrrrrr@{}}
 \toprule
-Analysis & Stratum & Flagged & Unflagged & UMI-strat. & Flagged & Unflagged & UMI-strat. \\
+Analysis & Stratum & Flagged & Unflagged & Strat.\ diff. & Flagged & Unflagged & Strat.\ diff. \\
  & & ISG & ISG & $\Delta_{\mathrm{ISG}}$ (rise) & Infl & Infl & $\Delta_{\mathrm{Infl}}$ (rise) \\
 \midrule
-\multirow{3}{*}{Default PCA (4D ref)}
- & All PBMC & \CovDefAllFlagIsg{} & \CovDefAllUnflagIsg{} & \CovDefAllIsgUmiDiff{} (4/4) & \CovDefAllFlagInfl{} & \CovDefAllUnflagInfl{} & \CovDefAllInflUmiDiff{} (4/4) \\
- & T cells (\textit{CD3D}$^+$) & \CovDefTFlagIsg{} & \CovDefTUnflagIsg{} & \CovDefTIsgUmiDiff{} (4/4) & \CovDefTFlagInfl{} & \CovDefTUnflagInfl{} & \CovDefTInflUmiDiff{} (3/4) \\
- & B cells (\textit{MS4A1}$^+$) & \CovDefBFlagIsg{} & \CovDefBUnflagIsg{} & \CovDefBIsgUmiDiff{} (4/4) & \CovDefBFlagInfl{} & \CovDefBUnflagInfl{} & \CovDefBInflUmiDiff{} (3/4) \\
+\multirow{7}{*}{Default PCA (4D ref)}
+ & All PBMC (UMI only) & \CovDefAllFlagIsg{} & \CovDefAllUnflagIsg{} & \CovDefAllIsgUmiDiff{} (\CovDefAllIsgUmiUp{}) & \CovDefAllFlagInfl{} & \CovDefAllUnflagInfl{} & \CovDefAllInflUmiDiff{} (\CovDefAllInflUmiUp{}) \\
+ & \textbf{Nucleated (Lin$\times$UMI)} & \CovDefNucLinFlagIsg{} & \CovDefNucLinUnflagIsg{} & \CovDefNucLinIsgUmiDiff{} (\CovDefNucLinIsgUmiUp{}) & \CovDefNucLinFlagInfl{} & \CovDefNucLinUnflagInfl{} & \CovDefNucLinInflUmiDiff{} (\CovDefNucLinInflUmiUp{}) \\
+ & Myeloid (\textit{CD14}/\textit{LYZ}) & \CovDefMyeFlagIsg{} & \CovDefMyeUnflagIsg{} & \CovDefMyeIsgUmiDiff{} (\CovDefMyeIsgUmiUp{}) & \CovDefMyeFlagInfl{} & \CovDefMyeUnflagInfl{} & \CovDefMyeInflUmiDiff{} (\CovDefMyeInflUmiUp{}) \\
+ & T cells (\textit{CD3D}$^+$) & \CovDefTFlagIsg{} & \CovDefTUnflagIsg{} & \CovDefTIsgUmiDiff{} (\CovDefTIsgUmiUp{}) & \CovDefTFlagInfl{} & \CovDefTUnflagInfl{} & \CovDefTInflUmiDiff{} (\CovDefTInflUmiUp{}) \\
+ & NK cells (\textit{NKG7}$^+$) & \CovDefNkFlagIsg{} & \CovDefNkUnflagIsg{} & \CovDefNkIsgUmiDiff{} (\CovDefNkIsgUmiUp{}) & \CovDefNkFlagInfl{} & \CovDefNkUnflagInfl{} & \CovDefNkInflUmiDiff{} (\CovDefNkInflUmiUp{}) \\
+ & B cells (\textit{MS4A1}$^+$) & \CovDefBFlagIsg{} & \CovDefBUnflagIsg{} & \CovDefBIsgUmiDiff{} (\CovDefBIsgUmiUp{}) & \CovDefBFlagInfl{} & \CovDefBUnflagInfl{} & \CovDefBInflUmiDiff{} (\CovDefBInflUmiUp{}) \\
+ & Other (\textit{PPBP}/\textit{PF4} rich) & \CovDefOthFlagIsg{} & \CovDefOthUnflagIsg{} & \CovDefOthIsgUmiDiff{} (\CovDefOthIsgUmiUp{}) & \CovDefOthFlagInfl{} & \CovDefOthUnflagInfl{} & \CovDefOthInflUmiDiff{} (\CovDefOthInflUmiUp{}) \\
 \midrule
-\multirow{3}{*}{Feature-Excluded PCA (24 genes dropped)}
- & All PBMC & \CovExclAllFlagIsg{} & \CovExclAllUnflagIsg{} & \CovExclAllIsgUmiDiff{} (4/4) & \CovExclAllFlagInfl{} & \CovExclAllUnflagInfl{} & \CovExclAllInflUmiDiff{} (4/4) \\
- & T cells (\textit{CD3D}$^+$) & \CovExclTFlagIsg{} & \CovExclTUnflagIsg{} & \CovExclTIsgUmiDiff{} (4/4) & \CovExclTFlagInfl{} & \CovExclTUnflagInfl{} & \CovExclTInflUmiDiff{} (3/4) \\
- & B cells (\textit{MS4A1}$^+$) & \CovExclBFlagIsg{} & \CovExclBUnflagIsg{} & \CovExclBIsgUmiDiff{} (3/4) & \CovExclBFlagInfl{} & \CovExclBUnflagInfl{} & \CovExclBInflUmiDiff{} (3/4) \\
+\multirow{7}{*}{Feature-Excluded PCA (24 genes dropped)}
+ & All PBMC (UMI only) & \CovExclAllFlagIsg{} & \CovExclAllUnflagIsg{} & \CovExclAllIsgUmiDiff{} (\CovExclAllIsgUmiUp{}) & \CovExclAllFlagInfl{} & \CovExclAllUnflagInfl{} & \CovExclAllInflUmiDiff{} (\CovExclAllInflUmiUp{}) \\
+ & \textbf{Nucleated (Lin$\times$UMI)} & \CovExclNucLinFlagIsg{} & \CovExclNucLinUnflagIsg{} & \CovExclNucLinIsgUmiDiff{} (\CovExclNucLinIsgUmiUp{}) & \CovExclNucLinFlagInfl{} & \CovExclNucLinUnflagInfl{} & \CovExclNucLinInflUmiDiff{} (\CovExclNucLinInflUmiUp{}) \\
+ & Myeloid (\textit{CD14}/\textit{LYZ}) & \CovExclMyeFlagIsg{} & \CovExclMyeUnflagIsg{} & \CovExclMyeIsgUmiDiff{} (\CovExclMyeIsgUmiUp{}) & \CovExclMyeFlagInfl{} & \CovExclMyeUnflagInfl{} & \CovExclMyeInflUmiDiff{} (\CovExclMyeInflUmiUp{}) \\
+ & T cells (\textit{CD3D}$^+$) & \CovExclTFlagIsg{} & \CovExclTUnflagIsg{} & \CovExclTIsgUmiDiff{} (\CovExclTIsgUmiUp{}) & \CovExclTFlagInfl{} & \CovExclTUnflagInfl{} & \CovExclTInflUmiDiff{} (\CovExclTInflUmiUp{}) \\
+ & NK cells (\textit{NKG7}$^+$) & \CovExclNkFlagIsg{} & \CovExclNkUnflagIsg{} & \CovExclNkIsgUmiDiff{} (\CovExclNkIsgUmiUp{}) & \CovExclNkFlagInfl{} & \CovExclNkUnflagInfl{} & \CovExclNkInflUmiDiff{} (\CovExclNkInflUmiUp{}) \\
+ & B cells (\textit{MS4A1}$^+$) & \CovExclBFlagIsg{} & \CovExclBUnflagIsg{} & \CovExclBIsgUmiDiff{} (\CovExclBIsgUmiUp{}) & \CovExclBFlagInfl{} & \CovExclBUnflagInfl{} & \CovExclBInflUmiDiff{} (\CovExclBInflUmiUp{}) \\
+ & Other (\textit{PPBP}/\textit{PF4} rich) & \CovExclOthFlagIsg{} & \CovExclOthUnflagIsg{} & \CovExclOthIsgUmiDiff{} (\CovExclOthIsgUmiUp{}) & \CovExclOthFlagInfl{} & \CovExclOthUnflagInfl{} & \CovExclOthInflUmiDiff{} (\CovExclOthInflUmiUp{}) \\
 \midrule
-\multicolumn{8}{@{}l}{\textbf{Matched 3-donor Healthy reference sensitivity (4 folds $\times$ 4 severe patients):}} \\
+\multicolumn{8}{@{}l}{\textbf{Platelet- \& low-UMI-filtered sensitivity (excluding \textit{PPBP}/\textit{PF4} $> 1$ and $\mathrm{UMI} < 1{,}000$ in both Healthy \& Severe):}} \\
+\multicolumn{8}{@{}l}{Default PCA: Healthy LODO \CovPltFiltDefHlthMean\% vs.\ Severe \textbf{\CovPltFiltDefSevMean\%} (range \CovPltFiltDefSevMin\%--\CovPltFiltDefSevMax\%, 4/4 $>$ Healthy mean).} \\
+\multicolumn{8}{@{}l}{Feature-Excluded PCA: Healthy LODO \CovPltFiltExclHlthMean\% vs.\ Severe \textbf{\CovPltFiltExclSevMean\%} (range \CovPltFiltExclSevMin\%--\CovPltFiltExclSevMax\%, 4/4 $>$ Healthy mean).} \\
+\midrule
+\multicolumn{8}{@{}l}{\textbf{Matched 3-donor Healthy reference sensitivity (4 folds $\times$ 4 severe patients, unfiltered):}} \\
 \multicolumn{8}{@{}l}{Default PCA: Healthy held-out proxy FPR \CovThreeDDefHlthMean\% vs.\ Severe query flag rate \CovThreeDDefSevMean\% (range \CovThreeDDefSevMin\%--\CovThreeDDefSevMax\%).} \\
 \multicolumn{8}{@{}l}{Feature-Excluded PCA: Healthy held-out proxy FPR \CovThreeDExclHlthMean\% vs.\ Severe query flag rate \CovThreeDExclSevMean\% (range \CovThreeDExclSevMin\%--\CovThreeDExclSevMax\%).} \\
 \bottomrule
@@ -641,37 +684,39 @@ Kang ($D_{\mathrm{ref}}=7$, $\alpha=10\%$) & \KangCellFpr{} & \KangCellNovRec{} 
 \bottomrule
 \end{tabular}
 \par\vspace{4pt}
-\parbox{0.94\linewidth}{\footnotesize\textbf{HCA heart ($D_{\mathrm{ref}}=13$) Hierarchical Split Conformal checks (3-seed mean, pooled-CDF finite-sample level):} 30/70 ($D_{\mathrm{cal}}=9$, $\alpha=10\%$, level $1.000$): \HcaSplitNineTenFpr\% / \HcaSplitNineTenRec\%; 50/50 ($D_{\mathrm{cal}}=6$, $\alpha=20\%$, level $0.933$): \HcaSplitSixTwentyFpr\% / \HcaSplitSixTwentyRec\%; 30/70 ($D_{\mathrm{cal}}=9$, $\alpha=20\%$, level $0.889$): \textbf{\HcaSplitNineTwentyFpr\%} / \textbf{\HcaSplitNineTwentyRec\%}.}
+\parbox{0.94\linewidth}{\footnotesize\textbf{HCA heart ($D_{\mathrm{ref}}=13$) finite-sample adjusted checks:} Hierarchical Split Conformal (3-seed mean, pooled-CDF finite-sample level): 30/70 ($D_{\mathrm{cal}}=9$, $\alpha=10\%$, level $1.000$): \HcaSplitNineTenFpr\% / \HcaSplitNineTenRec\%; 50/50 ($D_{\mathrm{cal}}=6$, $\alpha=20\%$, level $0.933$): \HcaSplitSixTwentyFpr\% / \HcaSplitSixTwentyRec\%; 30/70 ($D_{\mathrm{cal}}=9$, $\alpha=20\%$, level $0.889$): \textbf{\HcaSplitNineTwentyFpr\%} / \textbf{\HcaSplitNineTwentyRec\%}. \textbf{Finite-sample adjusted Nested LODO} (Proposition~S1(3), $u = \frac{14}{13}(1 - 0.10) = \HcaFsAdjU{}$, mean $q = \HcaFsAdjThr{}$): mean FPR \textbf{\HcaFsAdjFpr\%} (max donor \HcaFsAdjMaxFpr\%, all 14 donors $< 10\%$) / Atrial CM recall \HcaFsAdjRec\%.}
 \end{table}
 
 \begin{table}[!h]
 \centering
-\caption{True nested refit-PCA multi-donor scaling stability at fixed $D$ (locked eligible donor pools; PCA and HVGs refitted strictly inside every fold at every $N_{\mathrm{ref}}$, $\alpha = 10\%$, 3 repeats per donor).}
+\caption{Three-way refit-PCA multi-donor scaling stability at fixed $D$ (locked eligible donor pools; PCA and HVGs refitted strictly inside every fold at every $N_{\mathrm{ref}}$, $\alpha = 10\%$, 3 repeats per donor). Comparing Cell LOO, out-of-sample 80/20 inductive Split-Cell Conformal, and Nested LODO separates low-$N$ in-sample PCA under-firing (Cell LOO) from Corollary~1's cross-donor FPR inflation above 10\% (Split-Cell across all four separate-lane cohorts).}
 \label{tab:supp_stability}
 \footnotesize
-\begin{tabular}{@{}lrrrrrrr@{}}
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
 \toprule
-Cohort & Fixed $D$ & $N_{\mathrm{ref}}$ & Cell FPR (\%) & LODO FPR (\%) & LODO Rec.\ (\%) & Cell $q_{90}$ & LODO $q_{90}$ \\
+Cohort & Fixed $D$ & $N_{\mathrm{ref}}$ & Cell FPR & Split-Cell FPR & LODO FPR & LODO Rec. & Cell $q_{90}$ & LODO $q_{90}$ \\
+ & & & (\%) & (80/20, \%) & (\%) & (\%) & & \\
 \midrule
-\multirow{3}{*}{Baron pancreas} & 3 & 300 & \BaronStabCellLow{} & \BaronStabLodoLow{} & \BaronStabLodoRecLow{} & \BaronStabCellQLow{} & \BaronStabLodoQLow{} \\
- & 3 & 900 & \BaronStabCellMid{} & \BaronStabLodoMid{} & \BaronStabLodoRecMid{} & \BaronStabCellQMid{} & \BaronStabLodoQMid{} \\
- & 3 & 2,100 & \BaronStabCellHigh{} & \BaronStabLodoHigh{} & \BaronStabLodoRecHigh{} & \BaronStabCellQHigh{} & \BaronStabLodoQHigh{} \\
+\multirow{3}{*}{Baron pancreas} & 3 & 300 & \BaronStabCellLow{} & \BaronStabSplitLow{} & \BaronStabLodoLow{} & \BaronStabLodoRecLow{} & \BaronStabCellQLow{} & \BaronStabLodoQLow{} \\
+ & 3 & 900 & \BaronStabCellMid{} & \BaronStabSplitMid{} & \BaronStabLodoMid{} & \BaronStabLodoRecMid{} & \BaronStabCellQMid{} & \BaronStabLodoQMid{} \\
+ & 3 & 2,100 & \BaronStabCellHigh{} & \BaronStabSplitHigh{} & \BaronStabLodoHigh{} & \BaronStabLodoRecHigh{} & \BaronStabCellQHigh{} & \BaronStabLodoQHigh{} \\
 \midrule
-\multirow{3}{*}{HCA heart nuclei} & 10 & 500 & \HcaStabCellLow{} & \HcaStabLodoLow{} & \HcaStabLodoRecLow{} & \HcaStabCellQLow{} & \HcaStabLodoQLow{} \\
- & 10 & 1,500 & \HcaStabCellMid{} & \HcaStabLodoMid{} & \HcaStabLodoRecMid{} & \HcaStabCellQMid{} & \HcaStabLodoQMid{} \\
- & 10 & 4,000 & \HcaStabCellHigh{} & \HcaStabLodoHigh{} & \HcaStabLodoRecHigh{} & \HcaStabCellQHigh{} & \HcaStabLodoQHigh{} \\
+\multirow{3}{*}{HCA heart nuclei} & 10 & 500 & \HcaStabCellLow{} & \HcaStabSplitLow{} & \HcaStabLodoLow{} & \HcaStabLodoRecLow{} & \HcaStabCellQLow{} & \HcaStabLodoQLow{} \\
+ & 10 & 1,500 & \HcaStabCellMid{} & \HcaStabSplitMid{} & \HcaStabLodoMid{} & \HcaStabLodoRecMid{} & \HcaStabCellQMid{} & \HcaStabLodoQMid{} \\
+ & 10 & 4,000 & \HcaStabCellHigh{} & \HcaStabSplitHigh{} & \HcaStabLodoHigh{} & \HcaStabLodoRecHigh{} & \HcaStabCellQHigh{} & \HcaStabLodoQHigh{} \\
 \midrule
-\multirow{3}{*}{Lee2020 Healthy (proxy)} & 3 & 600 & \LeeHStabCellLow{} & \LeeHStabLodoLow{} & --- & \LeeHStabCellQLow{} & \LeeHStabLodoQLow{} \\
- & 3 & 1,800 & \LeeHStabCellMid{} & \LeeHStabLodoMid{} & --- & \LeeHStabCellQMid{} & \LeeHStabLodoQMid{} \\
- & 3 & 4,800 & \LeeHStabCellHigh{} & \LeeHStabLodoHigh{} & --- & \LeeHStabCellQHigh{} & \LeeHStabLodoQHigh{} \\
+\multirow{3}{*}{Lee2020 Healthy (proxy)} & 3 & 600 & \LeeHStabCellLow{} & \LeeHStabSplitLow{} & \LeeHStabLodoLow{} & --- & \LeeHStabCellQLow{} & \LeeHStabLodoQLow{} \\
+ & 3 & 1,800 & \LeeHStabCellMid{} & \LeeHStabSplitMid{} & \LeeHStabLodoMid{} & --- & \LeeHStabCellQMid{} & \LeeHStabLodoQMid{} \\
+ & 3 & 4,800 & \LeeHStabCellHigh{} & \LeeHStabSplitHigh{} & \LeeHStabLodoHigh{} & --- & \LeeHStabCellQHigh{} & \LeeHStabLodoQHigh{} \\
 \midrule
-\multirow{3}{*}{Lee2020 Mild (proxy)} & 3 & 600 & \LeeMStabCellLow{} & \LeeMStabLodoLow{} & --- & \LeeMStabCellQLow{} & \LeeMStabLodoQLow{} \\
- & 3 & 1,800 & \LeeMStabCellMid{} & \LeeMStabLodoMid{} & --- & \LeeMStabCellQMid{} & \LeeMStabLodoQMid{} \\
- & 3 & 4,800 & \LeeMStabCellHigh{} & \LeeMStabLodoHigh{} & --- & \LeeMStabCellQHigh{} & \LeeMStabLodoQHigh{} \\
+\multirow{3}{*}{Lee2020 Mild (proxy)} & 3 & 600 & \LeeMStabCellLow{} & \LeeMStabSplitLow{} & \LeeMStabLodoLow{} & --- & \LeeMStabCellQLow{} & \LeeMStabLodoQLow{} \\
+ & 3 & 1,800 & \LeeMStabCellMid{} & \LeeMStabSplitMid{} & \LeeMStabLodoMid{} & --- & \LeeMStabCellQMid{} & \LeeMStabLodoQMid{} \\
+ & 3 & 4,800 & \LeeMStabCellHigh{} & \LeeMStabSplitHigh{} & \LeeMStabLodoHigh{} & --- & \LeeMStabCellQHigh{} & \LeeMStabLodoQHigh{} \\
 \midrule
-\multirow{3}{*}{Kang PBMC} & 6 & 300 & \KangStabCellLow{} & \KangStabLodoLow{} & \KangStabLodoRecLow{} & \KangStabCellQLow{} & \KangStabLodoQLow{} \\
- & 6 & 900 & \KangStabCellMid{} & \KangStabLodoMid{} & \KangStabLodoRecMid{} & \KangStabCellQMid{} & \KangStabLodoQMid{} \\
- & 6 & 2,400 & \KangStabCellHigh{} & \KangStabLodoHigh{} & \KangStabLodoRecHigh{} & \KangStabCellQHigh{} & \KangStabLodoQHigh{} \\
+\multirow{3}{*}{Kang PBMC} & 6 & 300 & \KangStabCellLow{} & \KangStabSplitLow{} & \KangStabLodoLow{} & \KangStabLodoRecLow{} & \KangStabCellQLow{} & \KangStabLodoQLow{} \\
+ & 6 & 900 & \KangStabCellMid{} & \KangStabSplitMid{} & \KangStabLodoMid{} & \KangStabLodoRecMid{} & \KangStabCellQMid{} & \KangStabLodoQMid{} \\
+ & 6 & 2,400 & \KangStabCellHigh{} & \KangStabSplitHigh{} & \KangStabLodoHigh{} & \KangStabLodoRecHigh{} & \KangStabCellQHigh{} & \KangStabLodoQHigh{} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -727,7 +772,7 @@ Reference donors $D$ & \multicolumn{3}{c}{HCA heart nuclei} & \multicolumn{3}{c}
 \FloatBarrier
 \begin{table}[!h]
 \centering
-\caption{Top: Single-fold wall-clock runtime overhead on our five real cohorts (median [min--max] for end-to-end $D_{\mathrm{eff}}$, plus full nested LODO). Middle: Real 14-donor HCA heart nuclei ($D_{\mathrm{ref}} = 13$) Exact LODO versus donor-grouped $K$-fold CV ($K = 7, 5$; donor means). Bottom: Warmed-up $10\text{k}$--$100\text{k}$ scalability on \emph{synthetic} $\sim$10\%-density sparse matrices pre-restricted to $1{,}500$ genes ($D = 20$ donors, $2{,}000$ queries, single-precision SVD + $K = 10$ nested CV; median of 3 runs on CPU and RTX 4050 CUDA GPU).}
+\caption{Top: Single-fold wall-clock runtime overhead on our five real cohorts from Suite~4 (median [min--max] for end-to-end $D_{\mathrm{eff}}$; Nested LODO column includes full two-axis audit plus inner-fold diagonal Mahalanobis and Mondrian refitting where annotated, explaining why HCA reports \HcaLodoSec{} s here vs.\ \HcaKfExactSec{} s below). Middle: Real 14-donor HCA heart nuclei ($D_{\mathrm{ref}} = 13$) Euclidean $k$-NN Exact LODO versus donor-grouped $K$-fold CV ($K = 7, 5$; 14-fold mean wall time). Bottom: Warmed-up $10\text{k}$--$100\text{k}$ scalability on \emph{synthetic} $\sim$10\%-density sparse matrices pre-restricted to $1{,}500$ genes ($D = 20$ donors, $2{,}000$ queries, single-precision SVD + $K = 10$ nested CV; median of 3 runs on CPU and RTX 4050 CUDA GPU).}
 \label{tab:supp_runtime}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}

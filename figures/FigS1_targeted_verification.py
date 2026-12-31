@@ -141,14 +141,19 @@ def main() -> None:
 
     rho_pool = float(spearmanr(x_lisi, y_deff).statistic)
     agree_pool = float(np.mean((x_lisi < 2.0) == (y_deff < 2.0)) * 100.0)
-    k_spd = float((df_lisi["lisi30_kernel_ms"] / df_lisi["deff_kernel_ms"]).median())
+    df_mgt = pd.read_csv(RESULTS_DIR / "lisi_matched_graph_timing.csv")
+    mgt_g = df_mgt[df_mgt["k_graph"] == 50].groupby("cohort")[["vec_kernel_speedup", "kernel_speedup"]].mean()
+    v_lo, v_hi = float(mgt_g["vec_kernel_speedup"].min()), float(mgt_g["vec_kernel_speedup"].max())
+    h_lo, h_hi = float(mgt_g["kernel_speedup"].min()), float(mgt_g["kernel_speedup"].max())
     ax_b.text(
         0.97, 0.06,
         f"Pooled Spearman $\\rho = {rho_pool:.2f}$\n"
         f"$<2$ agreement $= {agree_pool:.1f}\\%$\n"
-        f"Kernel speedup $= {k_spd:.0f}\\times$",
-        transform=ax_b.transAxes, ha="right", va="bottom", fontsize=6.4, color=INK,
-        bbox=dict(boxstyle="square,pad=0.22", facecolor="white", edgecolor="#B8C0CC", linewidth=0.55, alpha=0.95),
+        f"Matched-graph ($k=50$):\n"
+        f"  {v_lo:.1f}–{v_hi:.1f}$\\times$ vs vec. LISI\n"
+        f"  {h_lo:.0f}–{h_hi:.0f}$\\times$ vs harmonypy",
+        transform=ax_b.transAxes, ha="right", va="bottom", fontsize=5.8, color=INK,
+        bbox=dict(boxstyle="square,pad=0.20", facecolor="white", edgecolor="#B8C0CC", linewidth=0.55, alpha=0.95),
         zorder=5,
     )
 
@@ -291,7 +296,7 @@ def main() -> None:
 
     _plot_paired_bio(
         ax_d1, "All_PBMC", "infl_mean", hlth_infl,
-        "Inflammation (5 genes)", "All PBMC: inflammation", show_leg=True, hlth_left=False, hlth_lbl="Healthy PBMC",
+        "Inflammation (5 genes)", "All PBMC (myeloid+plt.)", show_leg=True, hlth_left=False, hlth_lbl="Healthy PBMC",
     )
     _plot_paired_bio(
         ax_d2, "T_cell", "isg_mean", hlth_t_isg,

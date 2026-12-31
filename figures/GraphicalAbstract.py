@@ -158,9 +158,9 @@ def main() -> None:
     rec_q4 = float(np.mean(novel["decision"] == "low-support-candidate-anomaly") * 100.0)
 
     x_split = (2.0 - 0.95) / (3.05 - 0.95)
-    ax3.axhspan(7.2, q_lodo, xmin=0.0, xmax=x_split, color="#F3EFEA", alpha=0.72, zorder=0)
-    ax3.axhspan(q_lodo, 24.5, xmin=0.0, xmax=x_split, color="#FBF0D9", alpha=0.70, zorder=0)
-    ax3.axhspan(q_lodo, 24.5, xmin=x_split, xmax=1.0, color="#E4F4EE", alpha=0.60, zorder=0)
+    ax3.axhspan(7.0, q_lodo, xmin=0.0, xmax=x_split, color="#F3EFEA", alpha=0.72, zorder=0)
+    ax3.axhspan(q_lodo, 25.8, xmin=0.0, xmax=x_split, color="#FBF0D9", alpha=0.70, zorder=0)
+    ax3.axhspan(q_lodo, 25.8, xmin=x_split, xmax=1.0, color="#E4F4EE", alpha=0.60, zorder=0)
 
     ax3.scatter(known["d_eff"], known["anomaly_score"], s=10, c="#8BA7C2", alpha=0.48, linewidths=0, rasterized=True, label="Held-out known", zorder=2)
     ax3.scatter(novel["d_eff"], novel["anomaly_score"], s=17, marker="^", c=OI_TEAL, edgecolors=INK, linewidths=0.30, alpha=0.86, rasterized=True, label="Unseen ductal", zorder=3)
@@ -169,29 +169,30 @@ def main() -> None:
     ax3.axhline(q_cell, color=OI_VERMILION, ls=":", lw=1.25, zorder=4)
     ax3.axhline(q_lodo, color=OI_BLUE, ls="-", lw=1.55, zorder=4)
 
-    wb = dict(boxstyle="square,pad=0.14", facecolor="white", edgecolor="none", alpha=0.92)
-    ax3.text(1.48, 23.7, f"Q4: Review\n({rec_q4:.1f}% rec.)", ha="center", va="top", fontsize=6.9, fontweight="bold", color=INK)
-    ax3.text(2.53, 23.7, f"Q2: Candidate anomaly\n({rec_q2:.1f}% rec.)", ha="center", va="top", fontsize=6.7, fontweight="bold", color=INK)
-    ax3.text(1.48, 7.6, "Q3: Abstain", ha="center", va="bottom", fontsize=6.8, fontweight="bold", color=INK, bbox=wb, zorder=6)
-    ax3.text(2.53, 7.6, "Q1: Putative known", ha="center", va="bottom", fontsize=6.5, fontweight="bold", color=INK, bbox=wb, zorder=6)
+    wb = dict(boxstyle="square,pad=0.12", facecolor="white", edgecolor="none", alpha=0.92)
+    ax3.text(1.47, 25.3, f"Q4: Review\n({rec_q4:.1f}% rec.)", ha="center", va="top", fontsize=6.7, fontweight="bold", color=INK)
+    ax3.text(2.53, 25.3, f"Q2: Candidate anomaly\n({rec_q2:.1f}% rec.)", ha="center", va="top", fontsize=6.5, fontweight="bold", color=INK)
+    ax3.text(1.47, 7.3, "Q3: Abstain", ha="center", va="bottom", fontsize=6.6, fontweight="bold", color=INK, bbox=wb, zorder=6)
+    ax3.text(2.53, 7.3, "Q1: Putative known", ha="center", va="bottom", fontsize=6.3, fontweight="bold", color=INK, bbox=wb, zorder=6)
+    # Place LODO box cleanly in empty left Q4 whitespace
     ax3.annotate(
-        f"Nested LODO ({fpr_l:.1f}% FPR)\n34-donor median 7.0%",
-        xy=(2.98, q_lodo), xytext=(3.01, 18.8),
-        ha="right", va="center", fontsize=6.4, fontweight="bold", color=INK,
-        bbox=dict(boxstyle="square,pad=0.14", facecolor="white", edgecolor=OI_BLUE, linewidth=0.70, alpha=0.95),
+        f"Nested LODO ({fpr_l:.1f}%)\n34-donor med. 7.0%",
+        xy=(1.22, q_lodo), xytext=(1.01, 17.5),
+        ha="left", va="center", fontsize=6.1, fontweight="bold", color=INK,
+        bbox=dict(boxstyle="square,pad=0.12", facecolor="white", edgecolor=OI_BLUE, linewidth=0.70, alpha=0.95),
         arrowprops=dict(arrowstyle="-|>", color=OI_BLUE, lw=0.90, shrinkA=0, shrinkB=2),
         zorder=7,
     )
-    ax3.text(3.01, q_cell - 0.35, "Cell LOO", ha="right", va="top", fontsize=6.3, color=INK, bbox=wb, zorder=5)
+    ax3.text(3.01, q_cell - 0.35, "Cell LOO", ha="right", va="top", fontsize=6.1, color=INK, bbox=wb, zorder=5)
 
     ax3.set_xlim(0.95, 3.05)
-    ax3.set_ylim(7.2, 24.4)
+    ax3.set_ylim(7.0, 25.8)
     ax3.set_xticks([1.0, 1.5, 2.0, 2.5, 3.0])
     ax3.set_xlabel("Local effective donor support $D_{\\mathrm{eff}}(x)$", fontsize=8.4)
     ax3.set_ylabel("30D $k$-NN anomaly score $s(x)$", fontsize=8.4)
     ax3.set_title("3. Nested LODO & 4-quadrant rule", fontsize=9.2, fontweight="bold", pad=9.0)
-    leg3 = ax3.legend(loc="center left", bbox_to_anchor=(0.01, 0.32), fontsize=6.4, frameon=True, facecolor="white", edgecolor="#B8C0CC", framealpha=0.94, handletextpad=0.20)
-    leg3.get_frame().set_linewidth(0.55)
+    leg3 = ax3.legend(loc="upper left", bbox_to_anchor=(0.01, 0.80), fontsize=6.0, frameon=True, facecolor="white", edgecolor="#B8C0CC", framealpha=0.95, handletextpad=0.18)
+    leg3.get_frame().set_linewidth(0.50)
 
     # Subtle flow arrows centered cleanly between stages across top header
     for x_arr in (0.352, 0.692):

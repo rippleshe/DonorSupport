@@ -30,7 +30,7 @@ from donorsupport.embeddings import (
     optimal_cpu_workers,
 )
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "__version__",

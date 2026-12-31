@@ -230,23 +230,23 @@ All statistics are aggregated at the held-out donor level under the unified dono
 
 ## 9. TRUE Nested Refit-PCA Multi-Donor Scaling Stability (Suite 4)
 
-| cohort | D_ref | N_ref | cell_fpr_pct | lodo_fpr_pct | cell_q | lodo_q | lodo_nov_rec_pct |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Baron_Pancreas | 3 | 300 | 0.28 | 7.48 | 27.04 | 20.91 | 25.14 |
-| Baron_Pancreas | 3 | 900 | 3.28 | 4.12 | 18.24 | 17.67 | 59.23 |
-| Baron_Pancreas | 3 | 2100 | 10.19 | 4.81 | 14.61 | 15.82 | 72.90 |
-| HCA_Heart_Nuclei | 10 | 500 | 0.03 | 6.60 | 20.18 | 15.70 | 0.08 |
-| HCA_Heart_Nuclei | 10 | 1500 | 1.65 | 8.87 | 13.94 | 12.07 | 5.04 |
-| HCA_Heart_Nuclei | 10 | 4000 | 6.54 | 9.65 | 10.96 | 10.48 | 15.21 |
-| Kang_PBMC | 6 | 300 | 0.04 | 8.15 | 29.54 | 13.56 | 16.32 |
-| Kang_PBMC | 6 | 900 | 0.67 | 6.80 | 18.52 | 11.77 | 21.34 |
-| Kang_PBMC | 6 | 2400 | 2.09 | 7.71 | 13.27 | 10.31 | 31.20 |
-| Lee2020_Healthy_PBMC | 3 | 600 | 2.29 | 8.34 | 17.06 | 13.34 | NA |
-| Lee2020_Healthy_PBMC | 3 | 1800 | 7.45 | 9.06 | 12.46 | 12.00 | NA |
-| Lee2020_Healthy_PBMC | 3 | 4800 | 10.90 | 8.55 | 10.16 | 10.92 | NA |
-| Lee2020_Mild_PBMC | 3 | 600 | 5.66 | 7.77 | 16.30 | 13.54 | NA |
-| Lee2020_Mild_PBMC | 3 | 1800 | 7.54 | 8.83 | 12.30 | 11.67 | NA |
-| Lee2020_Mild_PBMC | 3 | 4800 | 9.33 | 8.70 | 10.61 | 10.84 | NA |
+| cohort | D_ref | N_ref | cell_fpr_pct | lodo_fpr_pct | cell_q | lodo_q | lodo_nov_rec_pct | split_cell_fpr_pct | split_cell_q | split_cell_nov_rec_pct |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Baron_Pancreas | 3 | 300 | 0.09 | 4.78 | 26.87 | 21.40 | 19.26 | 13.53 | 19.20 | 65.35 |
+| Baron_Pancreas | 3 | 900 | 3.06 | 4.46 | 18.26 | 17.48 | 60.19 | 14.68 | 15.40 | 86.73 |
+| Baron_Pancreas | 3 | 2100 | 9.75 | 4.76 | 14.63 | 15.81 | 73.76 | 21.23 | 13.46 | 89.58 |
+| HCA_Heart_Nuclei | 10 | 500 | 0.03 | 6.31 | 20.21 | 15.68 | 0.09 | 10.36 | 16.23 | 0.09 |
+| HCA_Heart_Nuclei | 10 | 1500 | 1.68 | 8.73 | 13.95 | 12.11 | 2.79 | 10.47 | 12.38 | 2.09 |
+| HCA_Heart_Nuclei | 10 | 4000 | 6.08 | 9.55 | 10.98 | 10.47 | 15.85 | 13.11 | 10.30 | 19.98 |
+| Kang_PBMC | 6 | 300 | 0.04 | 7.99 | 28.61 | 13.40 | 12.76 | 7.45 | 13.74 | 14.27 |
+| Kang_PBMC | 6 | 900 | 0.73 | 7.68 | 18.19 | 11.76 | 21.24 | 7.22 | 12.19 | 18.88 |
+| Kang_PBMC | 6 | 2400 | 2.25 | 7.06 | 13.38 | 10.38 | 24.88 | 8.43 | 10.34 | 34.18 |
+| Lee2020_Healthy_PBMC | 3 | 600 | 2.46 | 8.42 | 17.26 | 13.36 | NA | 10.94 | 12.67 | NA |
+| Lee2020_Healthy_PBMC | 3 | 1800 | 7.49 | 9.07 | 12.52 | 12.01 | NA | 13.03 | 10.82 | NA |
+| Lee2020_Healthy_PBMC | 3 | 4800 | 11.15 | 8.80 | 10.19 | 10.95 | NA | 15.34 | 9.64 | NA |
+| Lee2020_Mild_PBMC | 3 | 600 | 5.58 | 7.86 | 16.36 | 13.51 | NA | 9.50 | 13.24 | NA |
+| Lee2020_Mild_PBMC | 3 | 1800 | 7.56 | 8.76 | 12.25 | 11.61 | NA | 9.98 | 11.49 | NA |
+| Lee2020_Mild_PBMC | 3 | 4800 | 9.65 | 8.78 | 10.57 | 10.84 | NA | 12.23 | 10.17 | NA |
 
 ## 10. Real 10k-100k Atlas Scalability Benchmark (Suite 4)
 
@@ -259,10 +259,10 @@ All statistics are aggregated at the held-out donor level under the unified dono
 
 ## 11. Nonlinear scVI / scArches Validation & Official symphonypy Parity (Suite 5)
 
-| protocol | auroc_pct | cell_fpr_pct | frozen_lodo_fpr_pct | nested_lodo_fpr_pct | cell_nov_rec_pct | frozen_lodo_nov_rec_pct | nested_lodo_nov_rec_pct | pct_below_deff2 | acinar_pct_below_deff2 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| scArches_DonorAware | 94.31 | 17.53 | 1.44 | 36.95 | 91.32 | 30.48 | 96.46 | 53.11 | 99.97 |
-| scVI_Unintegrated | 93.36 | 22.21 | 0.08 | 17.56 | 94.09 | 2.60 | 89.64 | 65.52 | 99.97 |
+| protocol | auroc_pct | auroc_cos_pct | auroc_zstd_pct | cell_fpr_pct | frozen_lodo_fpr_pct | nested_lodo_fpr_pct | nested_lodo_cos_fpr_pct | nested_lodo_zstd_fpr_pct | cell_nov_rec_pct | frozen_lodo_nov_rec_pct | nested_lodo_nov_rec_pct | nested_lodo_cos_nov_rec_pct | nested_lodo_zstd_nov_rec_pct | pct_below_deff2 | acinar_pct_below_deff2 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| scArches_DonorAware | 94.31 | 91.55 | 93.98 | 17.53 | 1.44 | 17.65 | 23.79 | 17.02 | 91.32 | 30.48 | 91.59 | 89.69 | 91.06 | 53.11 | 99.97 |
+| scVI_Unintegrated | 93.36 | 89.63 | 93.66 | 22.21 | 0.08 | 11.39 | 19.82 | 12.60 | 94.09 | 2.60 | 81.67 | 89.74 | 86.01 | 65.52 | 99.97 |
 
 | cohort | auroc_donorsupport_pct | auroc_symphonypy_pct | cell_fpr_donorsupport_pct | cell_fpr_symphonypy_pct | mean_deff_donorsupport | mean_deff_symphonypy | knn_score_pearson_r |
 | --- | --- | --- | --- | --- | --- | --- | --- |

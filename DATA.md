@@ -1,6 +1,6 @@
 # Public Benchmark Datasets & Reproducibility Manifest (`DATA.md`)
 
-All experiments in *DonorSupport* (`v0.1.0`) use de-identified, publicly available human single-cell RNA sequencing datasets. No raw `.h5ad` or `.csv.gz` matrices are stored in this repository.
+All experiments in *DonorSupport* (`v0.1.1`) use de-identified, publicly available human single-cell RNA sequencing datasets. No raw `.h5ad` or `.csv.gz` matrices are stored in this repository.
 
 > **Reproducing Figures, Macros & Unit Tests Without Downloading Raw Data:** Precomputed benchmark CSVs (`results/*.csv`) and visualization caches are tracked in this repository. Immediately after cloning, you can verify every unit test, regenerate all LaTeX macros (`metrics_macros.tex`), rebuild every manuscript figure (`Fig. 1–4`, `Fig. S1–S2`, `GraphicalAbstract`), and compile both PDFs without downloading raw expression files:
 > ```bash
@@ -59,7 +59,7 @@ python benchmarks/suite_final_polish_checks.py
 
 ## 3. Reference Software Environment & Protocol Notes
 
-- **Reference environment (`v0.1.0`)**: Python 3.12, `numpy >= 1.24`, `scipy >= 1.10`, `scikit-learn >= 1.3`, `anndata >= 0.10`, `pandas >= 2.0`, `harmonypy 0.0.10`, `symphonypy 0.2.5`, `umap-learn >= 0.5`, `matplotlib 3.11`, `torch 2.5.1` (optional CUDA GPU), `scvi-tools 1.5.2` (optional nonlinear check).
+- **Reference environment (`v0.1.1`)**: Python 3.12, `numpy >= 1.24`, `scipy >= 1.10`, `scikit-learn >= 1.3`, `anndata >= 0.10`, `pandas >= 2.0`, `harmonypy 0.0.10`, `symphonypy 0.2.5`, `umap-learn >= 0.5`, `matplotlib 3.11`, `torch 2.5.1` (optional CUDA GPU), `scvi-tools 1.5.2` (optional nonlinear check).
 - **Strict nesting order**: In every open-set benchmark, held-out test donor splitting and held-out novel lineage removal from the outer training reference occur **before** HVG selection (top 1,500 by variance), gene standardization, 30D randomized SVD, and inner-fold LODO calibration (`donorsupport/data.py`, `donorsupport/embeddings.py`, `donorsupport/calibration.py`).
 - **Fixed-basis vs. nested-refit scope**: Single-donor scaling and two-arm dissection (`suite_paradox_dissection.py`) fix the outer-fold reference PCA basis to isolate geometric manifold contraction cleanly; all calibration, deployment, integration, and multi-donor scaling stability benchmarks (`suite_orthogonality_integration.py`, `suite_lodo_calibration.py`, `suite_targeted_verification.py`, `suite_final_polish_checks.py`) refit the entire HVG/scaling/SVD pipeline inside every inner fold.
 - **Synthetic 100k scalability note**: `results/atlas_scalability_benchmark.csv` measures warmed-up wall-clock time and peak RSS on synthetic ~10%-density sparse matrices pre-restricted to 1,500 genes ($D = 20$ donors, $2{,}000$ queries, $K = 10$ nested CV), rather than raw full-gene atlas ingestion.

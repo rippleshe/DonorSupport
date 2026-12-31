@@ -1,5 +1,5 @@
 Single-donor cell scaling inflates false novelty in 26/26 separate human donors
-Manifold contraction explains why denser single-donor atlases worsen cross-donor FPR
+Manifold contraction explains why denser fixed-D atlases worsen cross-donor FPR
 Query-time Hill-2 support D_eff(x) exposes donor gaps hidden behind high accuracy
-D_eff(x) matches donor-iLISI (9-15x faster E2E) and complements label confidence
-Nested LODO cuts separate-donor FPR (13.2% to 8.7%) and flags COVID-19 IFN shifts
+Closed-form D_eff(x) matches donor-iLISI (4-10x faster kernel) and complements QC
+Nested LODO cuts separate-donor FPR (13.2% to 8.7%) and stabilizes 7-8x scaling

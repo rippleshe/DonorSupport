@@ -189,20 +189,38 @@ def main() -> None:
             yv = float(sub.loc[ename, "lodo_novel_rec_pct"])
             ax_d.scatter(xv, yv, s=sz, marker=mk, c=ccol, edgecolors=INK, linewidths=0.72, zorder=4)
 
+        wb_d = dict(boxstyle="square,pad=0.06", facecolor="white", edgecolor="none", alpha=0.90)
         if cshort == "Baron":
-            ax_d.text(xp - 1.0, yp + 2.8, f"Baron PCA\n({yp:.0f}%)", ha="center", va="bottom", fontsize=6.6, fontweight="bold", color=INK)
+            ax_d.text(xp - 0.8, yp + 2.8, f"Baron PCA\n({yp:.0f}%)", ha="center", va="bottom", fontsize=6.5, fontweight="bold", color=INK, bbox=wb_d, zorder=6)
             ax_d.annotate(
-                "Baron Sym.", xy=(xs - 0.6, ys + 0.9), xytext=(xs - 3.8, ys + 6.2),
-                ha="right", va="bottom", fontsize=6.3, color=INK,
+                "Baron Sym.", xy=(xs - 0.8, ys - 0.3), xytext=(xs - 4.4, ys - 1.2),
+                ha="right", va="center", fontsize=6.2, color=INK, bbox=wb_d,
                 arrowprops=dict(arrowstyle="-", color=INK, lw=0.55, shrinkA=1, shrinkB=2),
                 zorder=6,
             )
-            ax_d.text(xh + 1.2, yh - 0.5, "Baron Harmony", ha="left", va="center", fontsize=6.2, color=INK)
+            ax_d.text(xh + 1.3, yh - 0.6, "Baron Harm.", ha="left", va="center", fontsize=6.2, color=INK, bbox=wb_d, zorder=6)
         elif cshort == "HCA heart":
-            ax_d.text(xp + 1.0, yp - 3.6, "HCA PCA", ha="left", va="top", fontsize=6.6, fontweight="bold", color=INK)
-            ax_d.text(xs - 1.6, ys + 3.4, "HCA Sym.", ha="right", va="bottom", fontsize=6.3, color=INK)
+            ax_d.text(xp + 0.9, yp - 3.6, "HCA PCA", ha="left", va="top", fontsize=6.5, fontweight="bold", color=INK, bbox=wb_d, zorder=6)
+            ax_d.annotate(
+                "HCA Sym.", xy=(xs - 0.5, ys + 0.8), xytext=(xs - 4.0, ys + 8.5),
+                ha="right", va="bottom", fontsize=6.2, color=INK, bbox=wb_d,
+                arrowprops=dict(arrowstyle="-", color=INK, lw=0.55, shrinkA=1, shrinkB=2),
+                zorder=6,
+            )
+            ax_d.annotate(
+                "HCA Harm.", xy=(xh - 0.7, yh - 0.6), xytext=(xh - 4.2, yh - 6.8),
+                ha="right", va="top", fontsize=6.1, color=INK, bbox=wb_d,
+                arrowprops=dict(arrowstyle="-", color=INK, lw=0.55, shrinkA=1, shrinkB=2),
+                zorder=6,
+            )
         else:
-            ax_d.text(xp + 1.2, yp + 2.5, "Kang PCA", ha="left", va="bottom", fontsize=6.6, fontweight="bold", color=INK)
+            ax_d.text(xp + 1.3, yp + 2.5, "Kang PCA", ha="left", va="bottom", fontsize=6.5, fontweight="bold", color=INK, bbox=wb_d, zorder=6)
+            ax_d.annotate(
+                "Kang Sym./Harm.", xy=(xs + 0.7, 0.5 * (ys + yh)), xytext=(xs + 4.0, 0.5 * (ys + yh) - 1.5),
+                ha="left", va="center", fontsize=6.0, color=INK, bbox=wb_d,
+                arrowprops=dict(arrowstyle="-", color=INK, lw=0.55, shrinkA=1, shrinkB=2),
+                zorder=6,
+            )
 
     m_handles = [
         plt.Line2D([], [], color="none", marker=mk, ms=5.8, markerfacecolor="white", markeredgecolor=INK, markeredgewidth=0.90)

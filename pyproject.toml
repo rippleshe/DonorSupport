@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "donorsupport"
-version = "0.1.0"
+version = "0.1.1"
 description = "Local effective donor support and nested leave-one-donor-out donor-stratified calibration for single-cell reference mapping"
 readme = "README.md"
 license = {text = "MIT"}
