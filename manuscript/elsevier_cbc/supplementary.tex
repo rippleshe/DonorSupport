@@ -165,16 +165,16 @@ Since $(\mathcal{I}_1,\dots,\mathcal{I}_{D+1})$ is exchangeable across donor ind
 Finally, replacing $1 - \alpha$ with $u = \frac{D+1}{D}(1-\alpha)$ sets $\beta = \frac{D}{D+1} u = 1 - \alpha$ whenever $u \le 1$ (and $\mathrm{FPR}_{\mathrm{test}}(+\infty) = 0 \le \alpha$ whenever $u > 1$), yielding exact $\mathbb{E}[\mathrm{FPR}_{\mathrm{test}}] \le \alpha$.
 \end{proof}
 
-\noindent\textbf{Remark (Scope boundaries and Algorithm~S1).}
-Proposition~\ref{prop:supp_props}(3) provides a clean finite-sample donor-marginal upper bound for \emph{fixed} embeddings and set-monotone detectors (e.g., at $\alpha = 0.10, D = 3$, the unadjusted bound is $32.5\%$ and the adjusted threshold is $+\infty$; this is a worst-case marginal expectation bound, not empirical FPR or a per-donor guarantee). It does \emph{not} carry over verbatim to nested HVG/PCA refitting (where subspaces $V_{-d} \neq V_D$ break exact set monotonicity), donor-grouped $K$-fold CV, diagonal Mahalanobis, or neural encoders, which serve as empirically validated extensions.
+\noindent\textbf{Remark (Scope of Proposition~\ref{prop:supp_props}(3)).}
+Proposition~\ref{prop:supp_props}(3) provides a finite-sample donor-marginal expectation bound for \emph{fixed} embeddings and set-monotone detectors (for example, at $\alpha = 0.10$ and $D = 3$, the unadjusted expectation bound is $32.5\%$ and the adjusted threshold is $+\infty$). Nested HVG/PCA refitting (where subspaces $V_{-d} \neq V_D$ vary across folds), donor-grouped $K$-fold CV, diagonal Mahalanobis, and neural encoders are evaluated empirically as practical extensions.
 
 \medskip
-\noindent\textbf{Algorithm~S1 (Strict leak-free outer/inner nested LODO evaluation protocol).}
+\noindent\textbf{Algorithm~S1 (Donor-isolated nested LODO evaluation protocol).}
 For each outer held-out donor $d_{\mathrm{test}} \in \{1,\dots,D\}$ and optional held-out novel lineage $y_{\mathrm{nov}}$:
 \begin{enumerate}
     \item \emph{Outer partition:} Split full cohort into test cells $\mathcal{Q} = \{i : d_i = d_{\mathrm{test}}\}$ (retaining both known and $y_{\mathrm{nov}}$ cells) and outer training pool $\mathcal{R}_{\mathrm{outer}} = \{i : d_i \neq d_{\mathrm{test}}\}$.
     \item \emph{Novel-lineage exclusion:} If $y_{\mathrm{nov}}$ is specified, drop all cells with $y_i = y_{\mathrm{nov}}$ from $\mathcal{R}_{\mathrm{outer}}$ before any feature selection, scaling, SVD, or inner calibration.
-    \item \emph{Inner nested calibration:} Partition remaining outer reference donors into $D_{\mathrm{ref}}$ single-donor folds (or $K$ balanced donor groups). Inside each fold $f$, fit top-1,500 HVGs, gene mean/SD standardization, 30D truncated SVD, and $k$-NN detector strictly on $\mathcal{R}_{\mathrm{outer}} \setminus \mathcal{I}_f$, then project and score $\mathcal{I}_f$ out-of-sample. Compute equal-donor-weighted quantile $q_{\alpha}^{\mathrm{LODO}}$ across all inner validation scores.
+    \item \emph{Inner nested calibration:} Partition remaining outer reference donors into $D_{\mathrm{ref}}$ single-donor folds (or $K$ balanced donor groups). Inside each fold $f$, fit top-1,500 HVGs, gene mean/SD standardization, 30D truncated SVD, and $k$-NN detector on $\mathcal{R}_{\mathrm{outer}} \setminus \mathcal{I}_f$, then project and score $\mathcal{I}_f$ out-of-sample. Compute equal-donor-weighted quantile $q_{\alpha}^{\mathrm{LODO}}$ across all inner validation scores.
     \item \emph{Outer deployment:} Refit HVGs, standardization, 30D SVD, and $k$-NN detector on $\mathcal{R}_{\mathrm{outer}}$; project $\mathcal{Q}$ out-of-sample; compute anomaly scores $s(z; \mathcal{R}_{\mathrm{outer}})$, local donor support $D_{\mathrm{eff}}(z)$ ($k_{\mathrm{bw}} = 50$), and Q1--Q4 decisions.
 \end{enumerate}
 
@@ -187,7 +187,7 @@ For each outer held-out donor $d_{\mathrm{test}} \in \{1,\dots,D\}$ and optional
 \begin{figure*}[!h]
     \centering
     \includegraphics[width=\textwidth]{figures/FigS1_targeted_verification.pdf}
-    \caption{\textbf{Targeted verification audits: controlled manifold-shift simulation, donor-iLISI parity, 34-donor dispersion, and Severe COVID-19 biological exploration.}
+    \caption{\textbf{Manifold-shift simulation, donor-iLISI concordance, 34-donor dispersion, and Severe COVID-19 module profiling.}
     (\textbf{a}) Controlled manifold-shift simulation ($m=3$ in $\mathbb{R}^{30}$, 10 seeds, $\alpha = 10\%$): exact zero shift ($\Delta_{\mathrm{donor}} = 0$) stays flat at \SimZeroFprMin\%--\SimZeroFprMax\%, while $\Delta_{\mathrm{donor}} \ge 4\sigma_{\perp}$ drives FPR to 100\%. Simulation protocol: latent coordinates $u \sim \mathrm{Unif}([-1,1]^3)$ are mapped to a 6D nonlinear manifold $[u_1, u_2, u_3, 0.35\sin(u_1 u_2), 0.35\cos(u_2+u_3), 0.35 u_1 u_3]$ rotated into a random orthonormal 6D subspace of $\mathbb{R}^{30}$, plus isotropic 24D orthogonal Gaussian noise with total $\ell_2$ scale $\sigma_{\perp} = 0.04$ (per-coordinate SD $0.04/\sqrt{24}$), evaluated with $k = 15$ Euclidean $k$-NN, LOO conformal quantile, and $n_{\mathrm{test}} = 2{,}000$ queries shifted along one orthogonal basis vector; OLS log-log slope over $N_{\mathrm{ref}} \in [100, 5{,}000]$ is \SimSlopeClean{} (95\% CI [\SimSlopeCleanLo{}, \SimSlopeCleanHi{}]) noiseless and \SimSlopeNoisy{} ([\SimSlopeNoisyLo{}, \SimSlopeNoisyHi{}]) noisy.
     (\textbf{b}) Reference-to-query concordance between adaptive-median $D_{\mathrm{eff}}(x)$ ($k_{\mathrm{bw}}=50$) and official harmonypy donor-iLISI ($\mathrm{perplexity}=30$) across Baron, HCA full, Lee Healthy, and Kang (four-cohort pooled Spearman $\rho = \PooledLisiRho{}$, $<2$ agreement \PooledLisiAgree\%).
     (\textbf{c}) Paired per-donor FPR / proxy FPR across all \NTotalDonors{} donors (Cell LOO open $\to$ Nested LODO filled, with LODO median and IQR bars).
@@ -207,7 +207,7 @@ For each outer held-out donor $d_{\mathrm{test}} \in \{1,\dots,D\}$ and optional
 
 \begin{table}[!h]
 \centering
-\caption{Top: Nonlinear deep generative validation on Baron raw UMI counts with strictly matched inner and outer training budgets (CPU 10 threads; 1,500 donor-isolated HVGs, 1 hidden layer of 128 units, $p = 20$ latent dimensions, batch size 256, 60 reference epochs in both outer and inner folds; scArches adds \texttt{batch\_key="donor"}, layer normalization, and 30 query-surgery epochs with zero weight decay in both outer and inner folds; 4-donor mean). Unintegrated scVI \citep{lopez2018deep} ($D=1$ scaling FPR: \ScviDOneLow\% $\to$ \ScviDOneHigh\% vs.\ $D=3$: \ScviDThreeHigh\%) and scArches \citep{lotfollahi2022mapping} both suffer cell-level LOO inflation and near-100\% acinar single-donor concentration; frozen-encoder LODO collapses recall. Under matched epochs, nested LODO cuts unintegrated scVI FPR from \ScviBaronCellFpr\% to \ScviBaronNesLodoFpr\% (\ScviBaronNesLodoRec\% recall; z-standardized \ScviBaronZstdLodoFpr\% / \ScviBaronZstdLodoRec\%, cosine \ScviBaronCosLodoFpr\% / \ScviBaronCosLodoRec\%), whereas donor-conditioned scArches query surgery at $D_{\mathrm{ref}} = 3$ stays at \ScArchesBaronNesLodoFpr\% FPR (z-std \ScArchesBaronZstdLodoFpr\%, cosine \ScArchesBaronCosLodoFpr\%). Bottom: Official symphonypy 0.2.5 numerical parity against \emph{DonorSupport}'s Symphony-LODO embedder.}
+\caption{Top: Nonlinear deep generative evaluation on Baron raw UMI counts using matched outer and inner training schedules (CPU 10 threads; 1,500 donor-isolated HVGs, 1 hidden layer of 128 units, $p = 20$ latent dimensions, batch size 256, 60 reference epochs in both outer and inner folds; scArches adds \texttt{batch\_key="donor"}, layer normalization, and 30 query-surgery epochs with zero weight decay in both outer and inner folds; 4-donor mean). Unintegrated scVI \citep{lopez2018deep} ($D=1$ scaling FPR: \ScviDOneLow\% $\to$ \ScviDOneHigh\% vs.\ $D=3$: \ScviDThreeHigh\%) and scArches \citep{lotfollahi2022mapping} both show cell-level LOO inflation and near-100\% acinar single-donor concentration; frozen-encoder LODO collapses recall. Under matched epochs, nested LODO cuts unintegrated scVI FPR from \ScviBaronCellFpr\% to \ScviBaronNesLodoFpr\% (\ScviBaronNesLodoRec\% recall; z-standardized \ScviBaronZstdLodoFpr\% / \ScviBaronZstdLodoRec\%, cosine \ScviBaronCosLodoFpr\% / \ScviBaronCosLodoRec\%), whereas donor-conditioned scArches query surgery at $D_{\mathrm{ref}} = 3$ stays at \ScArchesBaronNesLodoFpr\% FPR (z-std \ScArchesBaronZstdLodoFpr\%, cosine \ScArchesBaronCosLodoFpr\%). Bottom: Official symphonypy 0.2.5 numerical parity against \emph{DonorSupport}'s Symphony-LODO embedder.}
 \label{tab:supp_scvi}
 \footnotesize
 \setlength{\tabcolsep}{2.3pt}
@@ -250,7 +250,7 @@ Kang PBMC (ctrl) & 8 & 8,007 & 101 (614), 107 (418), 1015 (1,904), 1016 (984), 1
 
 \begin{table}[!h]
 \centering
-\caption{Strict without-replacement scaling and cross-detector invariance at $D=1$ versus maximum $D$ across all five cohorts (locked eligible donor pools, exact inverted-CDF conformal quantile, 30D PCA, $\alpha = 10\%$; Lee2020 rows report within-stratum proxy FPR).}
+\caption{Without-replacement scaling and cross-detector comparison at $D=1$ versus maximum $D$ across all five cohorts (locked eligible donor pools, exact inverted-CDF conformal quantile, 30D PCA, $\alpha = 10\%$; Lee2020 rows report within-stratum proxy FPR).}
 \label{tab:supp_detectors}
 \footnotesize
 \setlength{\tabcolsep}{4.0pt}
@@ -347,7 +347,7 @@ Kang PBMC (1 lane) & \LisiKangDeffLtTwo{} & \LisiKangSevConc{} & \LisiKangTopEig
 
 \begin{table}[!h]
 \centering
-\caption{All-fold matched-graph fixed-index timing and concordance on identical precomputed Euclidean neighbor graphs ($k = 50$ at $\mathrm{perp}=15$; $k = 90$ at $\mathrm{perp}=30$; mean across all outer LODO folds, warmed-up median of 3 runs per fold). Compares closed-form adaptive-median $D_{\mathrm{eff}}(x)$ against both a same-language vectorized NumPy binary-search perplexity LISI (exact numerical parity with harmonypy, $\max|\Delta| = 0.0$, isolating pure algorithmic root-finding overhead) and official harmonypy \texttt{compute\_simpson} (pure-Python loop reference).}
+\caption{All-fold matched-graph timing and concordance on identical precomputed Euclidean neighbor graphs ($k = 50$ at $\mathrm{perp}=15$; $k = 90$ at $\mathrm{perp}=30$; mean across all outer LODO folds, warmed-up median of 3 runs per fold). Compares closed-form adaptive-median $D_{\mathrm{eff}}(x)$ against a vectorized NumPy binary-search perplexity LISI (exact numerical parity with harmonypy, $\max|\Delta| = 0.0$, isolating root-finding cost) and official harmonypy (Python-loop implementation).}
 \label{tab:supp_lisi_timing}
 \footnotesize
 \setlength{\tabcolsep}{2.2pt}
@@ -374,7 +374,7 @@ Cohort & Graph & $k$-NN & $D_{\mathrm{eff}}$ & Vec.\ LISI & hm.\ LISI & Alg.\ ke
 
 \begin{table}[!h]
 \centering
-\caption{Real-atlas donor imbalance stress test (4 outer donors $\times$ 3 seeds, fixed outer PCA basis): holding donor identities fixed while scaling one reference donor's cell count $1\times \to 10\times$ relative to balanced donors reduces both $D_{\mathrm{eff}}(x)$ and donor-iLISI and induces $<2$ gate flips, confirming that both metrics quantify realized local sampling support rather than cell-count-invariant donor richness; donor-balanced subsampling removes imbalance sensitivity (0.0\% flips).}
+\caption{Donor-imbalance perturbation on HCA heart and Kang PBMC (4 outer donors $\times$ 3 seeds, fixed outer PCA basis): holding donor identities fixed while scaling one reference donor's cell count $1\times \to 10\times$ relative to balanced donors reduces both $D_{\mathrm{eff}}(x)$ and donor-iLISI and induces $<2$ gate flips, showing that both metrics track realized local sampling weights; donor-balanced subsampling removes imbalance sensitivity (0.0\% flips).}
 \label{tab:supp_imbalance}
 \footnotesize
 \setlength{\tabcolsep}{3.0pt}
@@ -425,7 +425,7 @@ CorrDelta (SingleR-style) & \BaronRiskCorrFifty{} / \BaronRecCorrFifty{} & \HcaR
 
 \begin{table}[!h]
 \centering
-\caption{Near-field/far-field coupling between $D_{\mathrm{eff}}(x)$ and $k$-NN anomaly score $s(x;\mathcal{R})$, and support-conditional nested LODO calibration ($\alpha = 10\%$, donor means). Because far-field cells experience adaptive-kernel homogenization, $D_{\mathrm{eff}}(x)$ correlates positively with $s(x;\mathcal{R})$ across every cohort and marginal $q_{\alpha}^{\mathrm{LODO}}$ produces $\mathrm{Sup.\ FPR} > \mathrm{LODO\ FPR}$ in \CoupAllSupGt{}/34 primary donors. Calibrating a support-conditional quantile strictly on inner-fold validation cells passing $D_{\mathrm{eff}} \ge \tau_D$ (feasible at $\tau_D = 2.0$ when $D_{\mathrm{ref}} \ge 4$ so inner $D_{\mathrm{in}} \ge 3$, and across all cohorts at $\tau_D = 1.5$) restores supported-subset FPR strictly below 10\% in every feasible regime.}
+\caption{Near-field/far-field coupling between $D_{\mathrm{eff}}(x)$ and $k$-NN anomaly score $s(x;\mathcal{R})$, and support-conditional nested LODO calibration ($\alpha = 10\%$, donor means). Because far-field cells experience adaptive-kernel homogenization, $D_{\mathrm{eff}}(x)$ correlates positively with $s(x;\mathcal{R})$ across every cohort and marginal $q_{\alpha}^{\mathrm{LODO}}$ produces $\mathrm{Sup.\ FPR} > \mathrm{LODO\ FPR}$ in \CoupAllSupGt{}/34 primary donors. Calibrating a support-conditional quantile on inner-fold validation cells passing $D_{\mathrm{eff}} \ge \tau_D$ (feasible at $\tau_D = 2.0$ when $D_{\mathrm{ref}} \ge 4$ so inner $D_{\mathrm{in}} \ge 3$, and across all cohorts at $\tau_D = 1.5$) restores supported-subset FPR below 10\% in every feasible regime.}
 \label{tab:supp_coupling}
 \footnotesize
 \setlength{\tabcolsep}{2.4pt}
@@ -447,7 +447,7 @@ Kang (B cells) & \CoupKangRho{} & \CoupKangDeffKn{} / \CoupKangDeffNv{} & \CoupK
 
 \begin{table}[!h]
 \centering
-\caption{Four-quadrant end-to-end deployment audit on fixed held-out outer-LODO predictions (donor means at $\alpha = 10\%$, zero test-label tuning). VoteConf, InvRadius, and Random gates match the unlabeled outer-query $D_{\mathrm{eff}} < 2$ abstention rate using thresholds calibrated strictly on inner-LODO reference cells. Q1 Tot.\ Err.\ counts both misclassified known cells and missed novel cells accepted in Q1; Q1 Kn.\ Err.\ counts misclassified known cells only; Q2 PPV is the fraction of Q2 anomaly calls that are truly novel.}
+\caption{Four-quadrant deployment evaluation on held-out outer-LODO predictions (donor means at $\alpha = 10\%$, inner-fold calibrated thresholds). VoteConf, InvRadius, and Random gates match the outer-query $D_{\mathrm{eff}} < 2$ abstention rate using thresholds calibrated on inner-LODO reference cells. Q1 Tot.\ Err.\ counts both misclassified known cells and missed novel cells accepted in Q1; Q1 Kn.\ Err.\ counts misclassified known cells only; Q2 PPV is the fraction of Q2 anomaly calls that are truly novel.}
 \label{tab:supp_deploy}
 \footnotesize
 \setlength{\tabcolsep}{2.7pt}
@@ -528,7 +528,7 @@ Kang (8) & \DispKangCellMed{} [\DispKangCellQTwentyFive{}--\DispKangCellQSeventy
 
 \begin{table}[!h]
 \centering
-\caption{De-confounding stratification and positive disease-shift checks (donor-isolated nested 30D PCA LODO, $\alpha = 10\%$). Top: Mapping the four severe COVID-19 patients onto the four-donor Healthy PBMC reference yields \LeeSevLodoMin\%--\LeeSevLodoMax\% flagging (mean \LeeSevLodoMean\%) vs.\ \LeeHLodoFpr\% Healthy proxy FPR. Bottom: Stratifying HCA heart nuclei by sequencing center and 10x chemistry removes Sanger+v3+DCD outlier D11 (\HcaMaxLodoFpr\%) and tightens Harvard 10x v3 worst-donor FPR to \HcaVThreeMaxFpr\% while lifting Atrial CM recall to \HcaVThreeRec\%.}
+\caption{Center/chemistry stratification and Severe COVID-19 disease-shift evaluation (donor-isolated nested 30D PCA LODO, $\alpha = 10\%$). Top: Mapping the four severe COVID-19 patients onto the four-donor Healthy PBMC reference yields \LeeSevLodoMin\%--\LeeSevLodoMax\% flagging (mean \LeeSevLodoMean\%) vs.\ \LeeHLodoFpr\% Healthy proxy FPR. Bottom: Stratifying HCA heart nuclei by sequencing center and 10x chemistry removes Sanger+v3+DCD outlier D11 (\HcaMaxLodoFpr\%) and lowers Harvard 10x v3 worst-donor FPR to \HcaVThreeMaxFpr\% while lifting Atrial CM recall to \HcaVThreeRec\%.}
 \label{tab:supp_deconfound}
 \footnotesize
 \setlength{\tabcolsep}{4.0pt}
@@ -547,7 +547,7 @@ Disease-shift check & Healthy (4D) $\to$ Severe COVID-19 & \NLeeSDonors{} & \Lee
 
 \begin{table}[!htbp]
 \centering
-\caption{Patient-aggregated exploratory biological and technical QC profiling of Severe COVID-19 PBMC mapped onto the 4-donor Healthy PBMC reference (four severe patients SW103, SW117, SW118, SW119 paired internally between flagged and unflagged cells; four Healthy reference donors shown as an independent reference baseline; no cell-level $P$-values). Module genes: 14/14 Type-I IFN/ISG and 5/5 inflammation genes present in the 4,501-gene archive (16/19 enter default Healthy top-1,500 HVGs; non-circular exclusion tested in Table~\ref{tab:supp_covid_sens}). Sequential marker-gate coverage in severe PBMC (patient-mean shares): Myeloid 38.9\%, T 14.6\%, B 12.3\%, NK 7.0\%, ungated Other 27.1\% (cell-pooled shares: 38.1\%, 14.8\%, 12.3\%, 6.4\%, 28.4\%; \CovSevOtherPltPct\% of severe Other cells express \textit{PPBP}/\textit{PF4} $> 1$ with median UMI \CovSevOtherUmi{}, comprising \CovQTwoOtherPct\% of Q2 anomalies). Technical covariates (\texttt{n\_counts}, \texttt{mt\_frac}) come directly from the distributed Lee2020 \texttt{.h5ad} metadata.}
+\caption{Patient-aggregated biological and technical QC profiling of Severe COVID-19 PBMC mapped onto the 4-donor Healthy PBMC reference (paired flagged-versus-unflagged contrasts within each severe patient SW103, SW117, SW118, and SW119; four Healthy reference donors shown as an independent baseline). Module genes: 14/14 Type-I IFN/ISG and 5/5 inflammation genes present in the 4,501-gene archive (16/19 enter default Healthy top-1,500 HVGs; feature-excluded PCA is evaluated in Table~\ref{tab:supp_covid_sens}). Sequential marker-gate coverage in severe PBMC (patient-mean shares): Myeloid 38.9\%, T 14.6\%, B 12.3\%, NK 7.0\%, ungated Other 27.1\% (cell-pooled shares: 38.1\%, 14.8\%, 12.3\%, 6.4\%, 28.4\%; \CovSevOtherPltPct\% of severe Other cells express \textit{PPBP}/\textit{PF4} $> 1$ with median UMI \CovSevOtherUmi{}, comprising \CovQTwoOtherPct\% of Q2 anomalies). Technical covariates (\texttt{n\_counts}, \texttt{mt\_frac}) come directly from the distributed Lee2020 \texttt{.h5ad} metadata.}
 \label{tab:supp_covid_bio}
 \footnotesize
 \setlength{\tabcolsep}{2.7pt}
@@ -589,7 +589,7 @@ Stratum & Group & Cells / pat. & Patients & Type-I IFN / ISG & Inflammation & Me
 
 \begin{table}[!h]
 \centering
-\caption{Severe COVID-19 non-circular, doubly stratified, and platelet/low-UMI-filtered sensitivity checks. Top: Complete six-stratum reporting comparing Default PCA vs.\ Feature-Excluded PCA (all 19 validation genes + 5 lineage markers dropped prior to HVG selection; \CovExclFlagMean\% vs.\ \LeeSevLodoMean\% unfiltered severe flag rate). \texttt{All PBMC} stratifies by UMI tertile only (not lineage, reflecting myeloid/platelet vs.\ lymphoid composition); \texttt{Nucleated (Lin$\times$UMI)} applies exact within-patient, within-lineage $\times$ UMI-tertile double stratification across the four nucleated lineages. Under feature exclusion, Myeloid and NK ISG contrasts flatten/reverse while \textit{CD3D}$^+$ T and \textit{MS4A1}$^+$ B cells retain positive shifts. Bottom: Platelet- and low-UMI-filtered check (removing \textit{PPBP}/\textit{PF4} $> 1$ and $\texttt{n\_counts} < 1{,}000$ from both Healthy and Severe) and matched 3-donor Healthy reference sensitivity.}
+\caption{Severe COVID-19 feature-excluded, doubly stratified, and platelet/low-UMI-filtered sensitivity analyses. Top: Complete six-stratum comparison of Default PCA vs.\ Feature-Excluded PCA (all 19 validation genes + 5 lineage markers dropped prior to HVG selection; \CovExclFlagMean\% vs.\ \LeeSevLodoMean\% unfiltered severe flag rate). \texttt{All PBMC} stratifies by UMI tertile only; \texttt{Nucleated (Lin$\times$UMI)} applies within-patient, within-lineage $\times$ UMI-tertile double stratification across the four nucleated lineages. Under feature exclusion, Myeloid and NK ISG contrasts flatten/reverse while \textit{CD3D}$^+$ T and \textit{MS4A1}$^+$ B cells retain positive shifts. Bottom: Platelet- and low-UMI-filtered mapping (removing \textit{PPBP}/\textit{PF4} $> 1$ and $\texttt{n\_counts} < 1{,}000$ from both Healthy and Severe) and matched 3-donor Healthy reference sensitivity.}
 \label{tab:supp_covid_sens}
 \footnotesize
 \setlength{\tabcolsep}{2.4pt}
@@ -689,7 +689,7 @@ Kang ($D_{\mathrm{ref}}=7$, $\alpha=10\%$) & \KangCellFpr{} & \KangCellNovRec{} 
 
 \begin{table}[!h]
 \centering
-\caption{Three-way refit-PCA multi-donor scaling stability at fixed $D$ (locked eligible donor pools; PCA and HVGs refitted strictly inside every fold at every $N_{\mathrm{ref}}$, $\alpha = 10\%$, 3 repeats per donor). Comparing Cell LOO, out-of-sample 80/20 inductive Split-Cell Conformal, and Nested LODO separates low-$N$ in-sample PCA under-firing (Cell LOO) from Corollary~1's cross-donor FPR inflation above 10\% (Split-Cell across all four separate-lane cohorts).}
+\caption{Three-way refit-PCA multi-donor scaling stability at fixed $D$ (locked eligible donor pools; PCA and HVGs refitted inside every fold at every $N_{\mathrm{ref}}$, $\alpha = 10\%$, 3 repeats per donor). Comparing Cell LOO, out-of-sample 80/20 inductive Split-Cell Conformal, and Nested LODO separates low-$N$ in-sample PCA under-firing (Cell LOO) from Corollary~1's cross-donor FPR inflation above 10\% (Split-Cell across all four separate-lane cohorts).}
 \label{tab:supp_stability}
 \footnotesize
 \setlength{\tabcolsep}{3.0pt}
@@ -750,7 +750,7 @@ Kang PBMC & CD14+Mono (sister) & 15 & \KangCdAuroc{} & \KangCdCellFpr{} & \KangC
 
 \begin{table}[!h]
 \centering
-\caption{Donor-count operating margin ($N_{\mathrm{ref}} = 480$, 5 repeats per held-out donor, $k_{\mathrm{bw}} = 50$). At $D \le 2$, empirical pass rate at $\tau_D = 2.0$ is 0.0\% (algebraically $D_{\mathrm{eff}} \le 2$, with exact equality $p_1=p_2=0.5$ a measure-zero exception under continuous distances), whereas $\tau_D = 1.5$ passes \BndHcaDTwoPassHalf\%--\BndKangDTwoPassHalf\% at $D=2$; requiring $D \ge 3$ unlocks $\tau_D = 2.0$ and saturates near 100\% by $D = 6$ in these two cohorts.}
+\caption{Donor-count operating margin ($N_{\mathrm{ref}} = 480$, 5 repeats per held-out donor, $k_{\mathrm{bw}} = 50$). At $D \le 2$, empirical pass rate at $\tau_D = 2.0$ is 0.0\% (since $D_{\mathrm{eff}} \le 2$ for two donors, with equality only at $p_1 = p_2 = 0.5$), whereas $\tau_D = 1.5$ passes \BndHcaDTwoPassHalf\%--\BndKangDTwoPassHalf\% at $D=2$; $D \ge 3$ unlocks $\tau_D = 2.0$ and saturates near 100\% by $D = 6$ in these two cohorts.}
 \label{tab:supp_boundary}
 \footnotesize
 \begin{tabular}{@{}lrrrrrr@{}}
@@ -772,7 +772,7 @@ Reference donors $D$ & \multicolumn{3}{c}{HCA heart nuclei} & \multicolumn{3}{c}
 \FloatBarrier
 \begin{table}[!h]
 \centering
-\caption{Top: Single-fold wall-clock runtime overhead on our five real cohorts from Suite~4 (median [min--max] for end-to-end $D_{\mathrm{eff}}$; Nested LODO column includes full two-axis audit plus inner-fold diagonal Mahalanobis and Mondrian refitting where annotated, explaining why HCA reports \HcaLodoSec{} s here vs.\ \HcaKfExactSec{} s below). Middle: Real 14-donor HCA heart nuclei ($D_{\mathrm{ref}} = 13$) Euclidean $k$-NN Exact LODO versus donor-grouped $K$-fold CV ($K = 7, 5$; 14-fold mean wall time). Bottom: Warmed-up $10\text{k}$--$100\text{k}$ scalability on \emph{synthetic} $\sim$10\%-density sparse matrices pre-restricted to $1{,}500$ genes ($D = 20$ donors, $2{,}000$ queries, single-precision SVD + $K = 10$ nested CV; median of 3 runs on CPU and RTX 4050 CUDA GPU).}
+\caption{Top: Single-fold wall-clock runtime across the five real cohorts (median [min--max] for end-to-end $D_{\mathrm{eff}}$; the Nested LODO column covers the full two-axis evaluation plus inner-fold diagonal Mahalanobis and Mondrian refitting where annotated, explaining why HCA reports \HcaLodoSec{} s here vs.\ \HcaKfExactSec{} s below). Middle: Real 14-donor HCA heart nuclei ($D_{\mathrm{ref}} = 13$) Euclidean $k$-NN Exact LODO versus donor-grouped $K$-fold CV ($K = 7, 5$; 14-fold mean wall time). Bottom: Warmed-up $10\text{k}$--$100\text{k}$ scalability on synthetic 10\%-density sparse matrices of $1{,}500$ genes ($D = 20$ donors, $2{,}000$ queries, single-precision SVD + $K = 10$ nested CV; median of 3 runs on CPU and RTX 4050 CUDA GPU).}
 \label{tab:supp_runtime}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
