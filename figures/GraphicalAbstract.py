@@ -2,8 +2,8 @@
 
 Exact Elsevier 5:2 wide-aspect specification (10.0 x 4.0 in -> 3000 x 1200 px at 300 dpi):
   - ZERO internal "Graphical Abstract" heading (per Elsevier Guide for Authors).
-  - Pure real-data 3-panel visual narrative with unified >= 8.5 pt pure-black Arial typography,
-    frameless legends, pure white backgrounds, and ZERO callout boxes, arrows, or pastel fills:
+  - Pure real-data 3-panel visual narrative synced to the unified low-saturation terracotta /
+    deep steel-blue / muted teal semantic palette and pure-black Arial typography (>= 8.5 pt):
       1. More single-donor cells inflate FPR (Baron beta 2D PCA contour contraction).
       2. Audit local donor support D_eff(x) (Baron pancreas UMAP, 65.2% < 2).
       3. Nested LODO & 4-quadrant triage (Baron human4 decision plane, Q1-Q4).
@@ -25,10 +25,10 @@ sys.path.insert(0, str(FIG_DIR))
 
 from _cbc_style import (
     CMAP_DEFF,
+    C_FAIL,
+    C_NOVEL,
+    C_PASS,
     INK,
-    OI_BLUE,
-    OI_TEAL,
-    OI_VERMILION,
     QUIET_GRAY,
     RESULTS_DIR,
     apply_cbc_style,
@@ -79,9 +79,9 @@ def main() -> None:
 
     ax1.scatter(Z_d1_large[:, 0], Z_d1_large[:, 1], s=7, c=QUIET_GRAY, alpha=0.80, linewidths=0, rasterized=True, zorder=1)
     ax1.contour(XX, YY, npz["field_d1_small"], levels=[q_s], colors=[INK], linestyles=["--"], linewidths=[1.15], zorder=3)
-    ax1.contour(XX, YY, npz["field_d1_large"], levels=[q_l], colors=[OI_VERMILION], linestyles=["-"], linewidths=[1.65], zorder=4)
-    ax1.scatter(Z_te[~fl_l, 0], Z_te[~fl_l, 1], s=11, facecolors="none", edgecolors=OI_BLUE, linewidths=0.65, alpha=0.80, zorder=5)
-    ax1.scatter(Z_te[fl_l, 0], Z_te[fl_l, 1], s=17, marker="^", c=OI_VERMILION, edgecolors=INK, linewidths=0.35, alpha=0.95, zorder=6)
+    ax1.contour(XX, YY, npz["field_d1_large"], levels=[q_l], colors=[C_FAIL], linestyles=["-"], linewidths=[1.65], zorder=4)
+    ax1.scatter(Z_te[~fl_l, 0], Z_te[~fl_l, 1], s=11, facecolors="none", edgecolors=C_PASS, linewidths=0.65, alpha=0.80, zorder=5)
+    ax1.scatter(Z_te[fl_l, 0], Z_te[fl_l, 1], s=17, marker="^", c=C_FAIL, edgecolors=INK, linewidths=0.35, alpha=0.95, zorder=6)
 
     ax1.set_xlim(float(gx.min()) + 0.5, float(gx.max()) - 0.5)
     ax1.set_ylim(float(gy.min()) - 1.4, float(gy.max()) + 1.0)
@@ -96,8 +96,8 @@ def main() -> None:
         zorder=8,
     )
     h_q1 = plt.Line2D([], [], color=INK, ls="--", lw=1.15, label="$q_{90}$ ($N=100$)")
-    h_q6 = plt.Line2D([], [], color=OI_VERMILION, ls="-", lw=1.65, label="$q_{90}$ ($N=600$)")
-    h_fp = plt.Line2D([], [], color="none", marker="^", ms=5.2, markerfacecolor=OI_VERMILION, markeredgecolor=INK, markeredgewidth=0.4, label="False novel")
+    h_q6 = plt.Line2D([], [], color=C_FAIL, ls="-", lw=1.65, label="$q_{90}$ ($N=600$)")
+    h_fp = plt.Line2D([], [], color="none", marker="^", ms=5.2, markerfacecolor=C_FAIL, markeredgecolor=INK, markeredgewidth=0.4, label="False novel")
     ax1.legend(
         handles=[h_q1, h_q6, h_fp],
         loc="lower center", bbox_to_anchor=(0.50, 1.01),
@@ -159,12 +159,12 @@ def main() -> None:
     known = sub_p[sub_p["is_novel"] == 0]
     novel = sub_p[sub_p["is_novel"] == 1]
 
-    ax3.scatter(known["d_eff"], known["anomaly_score"], s=11, c="#8BA7C2", alpha=0.50, linewidths=0, rasterized=True, zorder=2)
-    ax3.scatter(novel["d_eff"], novel["anomaly_score"], s=18, marker="^", c=OI_TEAL, edgecolors=INK, linewidths=0.35, alpha=0.88, rasterized=True, zorder=3)
+    ax3.scatter(known["d_eff"], known["anomaly_score"], s=11, c="#94A9BF", alpha=0.50, linewidths=0, rasterized=True, zorder=2)
+    ax3.scatter(novel["d_eff"], novel["anomaly_score"], s=18, marker="^", c=C_NOVEL, edgecolors=INK, linewidths=0.35, alpha=0.88, rasterized=True, zorder=3)
 
     ax3.axvline(2.0, color=INK, ls="--", lw=1.05, zorder=4)
-    ax3.axhline(q_cell, color=OI_VERMILION, ls=":", lw=1.35, zorder=4)
-    ax3.axhline(q_lodo, color=OI_BLUE, ls="-", lw=1.60, zorder=4)
+    ax3.axhline(q_cell, color=C_FAIL, ls=":", lw=1.35, zorder=4)
+    ax3.axhline(q_lodo, color=C_PASS, ls="-", lw=1.60, zorder=4)
 
     halo = dict(boxstyle="square,pad=0.06", facecolor="white", edgecolor="none", alpha=0.88)
     ax3.text(1.04, 24.4, "Q4", ha="left", va="top", fontsize=GA_TICK, fontweight="bold", color=INK, bbox=halo, zorder=6)
@@ -179,10 +179,10 @@ def main() -> None:
     ax3.set_ylabel("30D $k$-NN anomaly score $s(x)$", fontsize=GA_LABEL)
     ax3.set_title("3. Nested LODO & 4-quadrant rule", fontsize=GA_TITLE, fontweight="bold", pad=34.0)
 
-    h_kn = plt.Line2D([], [], color="none", marker="o", ms=4.5, markerfacecolor="#8BA7C2", markeredgecolor="none", label="Known")
-    h_nv = plt.Line2D([], [], color="none", marker="^", ms=5.0, markerfacecolor=OI_TEAL, markeredgecolor=INK, markeredgewidth=0.4, label="Unseen")
-    h_lo = plt.Line2D([], [], color=OI_BLUE, ls="-", lw=1.60, label="LODO $q_{90}$")
-    h_ce = plt.Line2D([], [], color=OI_VERMILION, ls=":", lw=1.35, label="Cell $q_{90}$")
+    h_kn = plt.Line2D([], [], color="none", marker="o", ms=4.5, markerfacecolor="#94A9BF", markeredgecolor="none", label="Known")
+    h_nv = plt.Line2D([], [], color="none", marker="^", ms=5.0, markerfacecolor=C_NOVEL, markeredgecolor=INK, markeredgewidth=0.4, label="Unseen")
+    h_lo = plt.Line2D([], [], color=C_PASS, ls="-", lw=1.60, label="LODO $q_{90}$")
+    h_ce = plt.Line2D([], [], color=C_FAIL, ls=":", lw=1.35, label="Cell $q_{90}$")
     ax3.legend(
         handles=[h_kn, h_nv, h_lo, h_ce],
         loc="lower center", bbox_to_anchor=(0.50, 1.01),
@@ -190,7 +190,6 @@ def main() -> None:
         handlelength=1.25, handletextpad=0.30, columnspacing=0.80, borderaxespad=0.0,
     )
 
-    # Subtle header arrows between stage titles
     for x_arr in (0.354, 0.676):
         fig.text(x_arr, 0.902, "$\\longrightarrow$", ha="center", va="center", fontsize=13.0, fontweight="bold", color=INK)
 

@@ -1,15 +1,22 @@
 """Elsevier Computational Biology and Chemistry (CBC) publication style for DonorSupport.
 
-Aligned with Elsevier CBC double-column artwork standard (190.0 mm = 7.48 in) and Tavotto publication rules:
+Modern computational biology publication grammar (Nature Methods / Genome Biology aesthetic
+adapted to Elsevier CBC 190.0 mm double-column artwork spec and Tavotto preflight rules):
   - Pure Arial typography (TrueType pdf.fonttype=42) with matching Arial mathtext.
-  - Strict 4-tier global typography scale across ALL figures (ZERO micro-text below 8.0 pt):
+  - Strict 4-tier global typography scale across ALL figures (HARD FLOOR = 8.0 pt):
       FS_TAG   = 10.5 pt (bold panel letters a, b, c, ...)
       FS_TITLE =  9.0 pt (bold panel titles)
       FS_LABEL =  8.5 pt (axis and colorbar labels)
-      FS_TICK  =  8.0 pt (tick labels, legends, and minimal corner tags)
-  - Pure black ink (#000000) for all text and axes; frameless legends; zero decorative callout boxes,
-    zero background highlight shading, zero arrows pointing to lines/bars.
-  - Colorblind-safe Okabe-Ito discrete palette & perceptually uniform diverging ramps.
+      FS_TICK  =  8.0 pt (tick labels, frameless legends, minimal tags)
+  - Strict 2+1 Global Semantic Color Lock (NEVER shifts meaning across figures):
+      C_FAIL       (#C04A2B, Terracotta)      : Single-donor / Cell-level failure / Low support (D_eff < 2)
+      C_PASS       (#1E568A, Deep Steel Blue) : Multi-donor / Nested LODO / Supported (D_eff >= 2)
+      C_NOVEL      (#1F8A70, Muted Teal)      : True unseen novel signal / QC-filtered contrast
+      C_GRAY_DARK  (#4A5568, Charcoal Gray)   : Primary secondary baseline (VoteConf, Split-Cell, Harmony)
+      C_GRAY_MID   (#8C96A3, Cool Slate)      : Secondary baseline (CorrDelta, muted reference)
+      C_GRAY_LIGHT (#D8DEE6, Soft Cool Gray)  : Reference cell cloud, background bars
+  - Pure black ink (#000000) for all text and axes; open top/right spines; frameless legends;
+    zero callout boxes, zero arrows to data, zero pastel highlight bands.
 """
 
 from __future__ import annotations
@@ -36,29 +43,55 @@ FS_TITLE = 9.0
 FS_LABEL = 8.5
 FS_TICK = 8.0
 
-# ---- Colorblind-Safe Okabe-Ito Palette ----
-OI_BLUE = "#0072B2"       # Multi-donor / LODO / Supported
-OI_VERMILION = "#D55E00"  # Single-donor paradox / Low-support / Cell-Level
-OI_TEAL = "#009E73"       # Novel lineage / QC-filtered / Kang
-OI_SKY = "#56B4E9"        # Intermediate / Nuclei
-OI_AMBER = "#E69F00"      # Split-Cell / CorrDelta / 2nd donor
-OI_PURPLE = "#CC79A7"     # VoteConf
-OI_SLATE = "#6C757D"      # Harmony-Joint / Neutral
+# ---- Strict 2+1 Global Semantic Color Lock (Low-Saturation Publication Palette) ----
+C_FAIL = "#C04A2B"        # Terracotta: single-donor / Cell LOO / low support (<2)
+C_FAIL_SOFT = "#E4A088"   # Soft terracotta: low-N single-donor / 2nd-donor share
+C_PASS = "#1E568A"        # Deep steel blue: multi-donor / Nested LODO / supported (>=2)
+C_PASS_SOFT = "#7AAAD0"   # Soft steel blue: AUROC companion / nuclei source
+C_PASS_MIST = "#DCE6F0"   # Pale steel mist: other donors / light fill
+C_NOVEL = "#1F8A70"       # Muted teal: unseen novel cells / QC-filtered signal
+C_AMBER = "#C98A2B"       # Muted ochre: categorical donor/patient ID only (never semantic metric)
+
+C_GRAY_DARK = "#5A6577"   # Charcoal slate: VoteConf / Split-Cell 80/20
+C_GRAY_MID = "#9AA5B4"    # Cool mid-gray: secondary baseline
+C_GRAY_LIGHT = "#D5DCE4"  # Soft light gray: CorrDelta / reference cell background
+
+# Backward-compatible aliases pointing to the unified semantic lock
+OI_BLUE = C_PASS
+OI_VERMILION = C_FAIL
+OI_TEAL = C_NOVEL
+OI_SKY = C_PASS_SOFT
+OI_AMBER = C_AMBER
+OI_PURPLE = C_GRAY_DARK
+OI_SLATE = C_GRAY_DARK
 
 INK = "#000000"           # Pure black for ALL text and axes
-GRID_COLOR = "#EAECEF"    # Subtle neutral grid
-QUIET_GRAY = "#D9DEE5"    # Crisp quiet cell background
+GRID_COLOR = "#ECEFF3"    # Subtle neutral grid
+QUIET_GRAY = C_GRAY_LIGHT # Crisp quiet cell background
 
+# Unified low-saturation diverging ramp anchored on C_FAIL <-> White <-> C_PASS
 CMAP_DEFF = LinearSegmentedColormap.from_list(
     "cbc_deff_div",
-    ["#8B1A1A", "#D55E00", "#F4B89A", "#F7F8FA", "#9ECAE1", "#2171B5", "#08306B"],
+    ["#7A2210", "#C04A2B", "#E6A893", "#F7F8FA", "#9DC0DC", "#3A72A5", "#12385C"],
     N=256,
 )
 
+CMAP_FPR = LinearSegmentedColormap.from_list(
+    "cbc_fpr_div",
+    ["#12385C", "#3A72A5", "#C7DDF0", "#F7F8FA", "#EAB5A0", "#C04A2B", "#7A2210"],
+    N=256,
+)
+
+CMAP_HEX = LinearSegmentedColormap.from_list(
+    "cbc_hex_steel",
+    ["#EFF4F9", "#A8C6DF", "#5386B5", "#1E568A", "#0E2D4C"],
+    N=256,
+)
+
+# Calm, muted categorical palette for UMAP cell-type identity ONLY
 CAT_PALETTE = [
-    OI_BLUE, OI_VERMILION, OI_TEAL, OI_AMBER, OI_PURPLE, OI_SKY,
-    "#332288", "#882255", "#44AA99", "#DDCC77", "#AA4499", "#88CCEE",
-    "#661100", "#6699CC",
+    "#1E568A", "#C04A2B", "#1F8A70", "#C98A2B", "#7B6699", "#6B9EC4",
+    "#5A6577", "#A45D6D", "#4F9B8E", "#B69D5E", "#8A6D9B", "#88B5D3",
 ]
 
 
@@ -82,7 +115,7 @@ def apply_cbc_style() -> None:
         "axes.labelpad": 4.0,
         "legend.fontsize": FS_TICK,
         "legend.frameon": False,
-        "legend.handlelength": 1.4,
+        "legend.handlelength": 1.35,
         "legend.handletextpad": 0.40,
         "legend.columnspacing": 1.00,
         "xtick.labelsize": FS_TICK,

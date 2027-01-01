@@ -1,4 +1,4 @@
-"""Generate all DonorSupport publication figures (Fig. 1-4, Fig. S1-S2, Graphical Abstract) sequentially."""
+"""Generate all DonorSupport publication figures (Fig. 1-4, Fig. S1-S3, Graphical Abstract) sequentially."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ SCRIPTS = [
     "Fig4_lodo_calibration.py",
     "FigS1_targeted_verification.py",
     "FigS2_detectors_sensitivity.py",
+    "FigS3_deployment_diagnostics.py",
     "GraphicalAbstract.py",
 ]
 

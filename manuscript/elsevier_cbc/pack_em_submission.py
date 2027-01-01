@@ -324,7 +324,7 @@ def main() -> None:
 | **Highlights** *(Required by CBC Guide)* | `Highlights.docx` | Filename contains `Highlights`; 5 bullets, all $\\le 85$ chars ({', '.join(str(len(x)) for x in hl_lines)} chars) |
 | **Graphical abstract** *(Required by CBC Guide)* | `GraphicalAbstract.tif` *(or `.pdf` / `.png`)* | Preferred TIFF/PDF format, `3000 x 1200 px` (>1328 px min, 600 DPI LZW, horizontal 5:2) |
 | **Figure** *(Required for LaTeX compile)* | `Fig1_paradox_dissection.pdf`<br>`Fig2_atlas_monopolies.pdf`<br>`Fig3_orthogonality_integration.pdf`<br>`Fig4_lodo_calibration.pdf` | Upload vector `.pdf` files matching `manuscript_em.tex` (embedded TrueType Arial fonts). Keep the 600 DPI LZW `.tif` files ready if production later requests raster TIFFs |
-| **Supplementary material** | `Supplementary_Material.pdf` | {supp_pp} pp.: Proofs S1.1–S1.3 (Corollary 1 & finite-sample fixed-embedding LODO bound), Algorithm S1, Fig. S1–S2, Table S1–S21 (published online as received) |
+| **Supplementary material** | `Supplementary_Material.pdf` | {supp_pp} pp.: Proofs S1.1–S1.3 (Corollary 1 & finite-sample fixed-embedding LODO bound), Algorithm S1, Fig. S1–S3, Table S1–S21 (published online as received) |
 | *(Skip)* `Table`, `Co-submission to MethodsX / Data in Brief`, etc. | *(Do not upload)* | Tables are editable LaTeX inside `manuscript_em.tex`; MethodsX / Data in Brief carry separate APCs |
 
 > **Pre-Submit Checklist (CBC Official Guide):**

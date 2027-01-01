@@ -1,7 +1,11 @@
 """Figure 2: Global Multi-Donor Human Atlases Conceal Local Donor-Support Gaps.
 
-Preserves approved 3-row UMAP + composition/blind-spot bar architecture while enforcing the unified
-8.0-10.5 pt Elsevier CBC typography scale, frameless legends, and zero small-text clutter.
+Focused 2-tier architecture (zero split bottom legends, zero low-value accuracy bars):
+  Top & Middle (a-f): 2x3 UMAP hero contrasting cell types, donor/profiling source, and local
+                      effective donor support D_eff(x) across Baron pancreas and HCA adult heart.
+  Bottom (g):         Single clean centered horizontal stacked bar quantifying Top-1, 2nd, and
+                      remaining donor shares across six representative lineages using the unified
+                      terracotta-to-steel-mist palette.
 """
 
 from __future__ import annotations
@@ -22,15 +26,17 @@ from _cbc_style import (
     CAT_PALETTE,
     CBC_FULL_IN,
     CMAP_DEFF,
+    C_AMBER,
+    C_FAIL,
+    C_FAIL_SOFT,
+    C_NOVEL,
+    C_PASS,
+    C_PASS_MIST,
+    C_PASS_SOFT,
     FS_LABEL,
     FS_TICK,
     FS_TITLE,
     INK,
-    OI_AMBER,
-    OI_BLUE,
-    OI_SKY,
-    OI_TEAL,
-    OI_VERMILION,
     RESULTS_DIR,
     apply_cbc_style,
     panel_tag,
@@ -76,7 +82,7 @@ def _plot_categorical_umap(
     major = vc.index[:top_k].tolist()
     color_map = {lab: palette[i % len(palette)] for i, lab in enumerate(major)}
     colors = np.array([color_map.get(v, "#CBD2D9") for v in labels])
-    ax.scatter(x, y, s=pt_size, c=colors, alpha=0.80, linewidths=0, rasterized=True)
+    ax.scatter(x, y, s=pt_size, c=colors, alpha=0.82, linewidths=0, rasterized=True)
     style_umap_frameless(ax, x, y, show_axes_L=show_axes_L)
     for lab in annotate_names:
         m = labels == lab
@@ -97,18 +103,16 @@ def main() -> None:
     df_b = pd.read_csv(RESULTS_DIR / "viz_baron_monopoly_umap.csv")
     df_h = pd.read_csv(RESULTS_DIR / "viz_hca_full_monopoly_umap.csv")
     df_comp = pd.read_csv(RESULTS_DIR / "viz_lineage_donor_composition.csv")
-    df_sel = pd.read_csv(RESULTS_DIR / "monopoly_selective_transfer.csv")
 
-    fig = plt.figure(figsize=(CBC_FULL_IN, 7.15))
+    fig = plt.figure(figsize=(CBC_FULL_IN, 7.05))
     outer = gridspec.GridSpec(
         3, 1, figure=fig,
-        height_ratios=[1.02, 1.02, 1.12],
+        height_ratios=[1.04, 1.04, 1.02],
         hspace=0.34,
-        left=0.045, right=0.945, top=0.956, bottom=0.112,
+        left=0.045, right=0.945, top=0.958, bottom=0.112,
     )
     gs_r1 = outer[0].subgridspec(1, 4, width_ratios=[1.0, 1.0, 1.0, 0.045], wspace=0.08)
     gs_r2 = outer[1].subgridspec(1, 4, width_ratios=[1.0, 1.0, 1.0, 0.045], wspace=0.08)
-    gs_r3 = outer[2].subgridspec(1, 2, width_ratios=[1.12, 1.0], wspace=0.40)
 
     # ==================================================================
     # Row 1 (a-c): Baron Human Pancreas (4 donors, 8,569 cells)
@@ -129,11 +133,11 @@ def main() -> None:
 
     ax_b = fig.add_subplot(gs_r1[0, 1])
     baron_donors = ["human1", "human2", "human3", "human4"]
-    baron_d_cols = [OI_BLUE, OI_VERMILION, OI_TEAL, OI_AMBER]
+    baron_d_cols = [C_PASS, C_FAIL, C_NOVEL, C_AMBER]
     d_cmap = dict(zip(baron_donors, baron_d_cols))
     rng = np.random.default_rng(7)
     ord_b = rng.permutation(len(bx))
-    ax_b.scatter(bx[ord_b], by[ord_b], s=2.3, c=[d_cmap[d] for d in b_dn[ord_b]], alpha=0.80, linewidths=0, rasterized=True)
+    ax_b.scatter(bx[ord_b], by[ord_b], s=2.3, c=[d_cmap[d] for d in b_dn[ord_b]], alpha=0.82, linewidths=0, rasterized=True)
     style_umap_frameless(ax_b, bx, by, show_axes_L=False)
     yb0, yb1 = ax_b.get_ylim()
     ax_b.set_ylim(yb0 - 0.16 * (yb1 - yb0), yb1)
@@ -149,7 +153,7 @@ def main() -> None:
     ax_c = fig.add_subplot(gs_r1[0, 2])
     norm_b = TwoSlopeNorm(vmin=1.0, vcenter=2.0, vmax=3.0)
     ord_de_b = np.argsort(-b_de)
-    sc_c = ax_c.scatter(bx[ord_de_b], by[ord_de_b], s=2.3, c=b_de[ord_de_b], cmap=CMAP_DEFF, norm=norm_b, alpha=0.88, linewidths=0, rasterized=True)
+    sc_c = ax_c.scatter(bx[ord_de_b], by[ord_de_b], s=2.3, c=b_de[ord_de_b], cmap=CMAP_DEFF, norm=norm_b, alpha=0.90, linewidths=0, rasterized=True)
     style_umap_frameless(ax_c, bx, by, show_axes_L=False)
     pct_b_low = float(np.mean(b_de < 2.0) * 100.0)
     ax_c.set_title(f"Local $D_{{\\mathrm{{eff}}}}(x)$ ({pct_b_low:.1f}% < 2)", fontsize=FS_TITLE)
@@ -187,12 +191,12 @@ def main() -> None:
     panel_tag(ax_d, "d", dx=-0.04, dy=1.02)
 
     ax_e = fig.add_subplot(gs_r2[0, 1])
-    src_cols = {"Nuclei": OI_SKY, "CD45+": OI_VERMILION, "Cells": OI_AMBER}
+    src_cols = {"Nuclei": C_PASS_SOFT, "CD45+": C_FAIL, "Cells": C_AMBER}
     for src_name in ["Nuclei", "CD45+", "Cells"]:
         m = h_src == src_name
         ax_e.scatter(
             hx[m], hy[m], s=1.5 if src_name == "Nuclei" else 2.0,
-            c=src_cols[src_name], alpha=0.65 if src_name == "Nuclei" else 0.85,
+            c=src_cols[src_name], alpha=0.68 if src_name == "Nuclei" else 0.86,
             linewidths=0, rasterized=True,
         )
         ax_e.scatter([], [], s=20, c=src_cols[src_name], label=src_name)
@@ -206,7 +210,7 @@ def main() -> None:
     ax_f = fig.add_subplot(gs_r2[0, 2])
     norm_h = TwoSlopeNorm(vmin=1.0, vcenter=2.0, vmax=6.0)
     ord_de_h = np.argsort(-h_de)
-    sc_f = ax_f.scatter(hx[ord_de_h], hy[ord_de_h], s=1.6, c=h_de[ord_de_h], cmap=CMAP_DEFF, norm=norm_h, alpha=0.88, linewidths=0, rasterized=True)
+    sc_f = ax_f.scatter(hx[ord_de_h], hy[ord_de_h], s=1.6, c=h_de[ord_de_h], cmap=CMAP_DEFF, norm=norm_h, alpha=0.90, linewidths=0, rasterized=True)
     style_umap_frameless(ax_f, hx, hy, show_axes_L=False)
     pct_h_low = float(np.mean(h_de < 2.0) * 100.0)
     ax_f.set_title(f"Local $D_{{\\mathrm{{eff}}}}(x)$ ({pct_h_low:.1f}% < 2)", fontsize=FS_TITLE)
@@ -217,11 +221,11 @@ def main() -> None:
     style_colorbar(cb_h, "$D_{\\mathrm{eff}}(x)$", ticks=[1.0, 2.0, 4.0, 6.0], labelpad=3.0)
 
     # ==================================================================
-    # Panel g: Ranked Donor Composition per Lineage (Clean Stacked Bars)
+    # Row 3 (g): Single Clean Centered Lineage Donor Composition Bar Chart
     # ==================================================================
-    ax_g = fig.add_subplot(gs_r3[0, 0])
+    ax_g = fig.add_subplot(outer[2, 0])
     pos_g = ax_g.get_position()
-    ax_g.set_position([pos_g.x0 + 0.150, pos_g.y0, pos_g.width - 0.150, pos_g.height * 0.96])
+    ax_g.set_position([0.235, pos_g.y0, 0.640, pos_g.height * 0.96])
     style_open_axes(ax_g, grid_axis="x")
 
     lineage_specs = [
@@ -243,10 +247,10 @@ def main() -> None:
         rest_vals.append(sr)
 
     y_g = np.arange(len(lineage_specs))[::-1]
-    h_g = 0.62
-    b_t1 = ax_g.barh(y_g, top1_vals, height=h_g, color=OI_VERMILION, edgecolor=INK, linewidth=0.50, label="Top-1 donor", zorder=3)
-    b_t2 = ax_g.barh(y_g, top2_vals, left=top1_vals, height=h_g, color=OI_AMBER, edgecolor=INK, linewidth=0.50, label="2nd donor", zorder=3)
-    b_re = ax_g.barh(y_g, rest_vals, left=np.array(top1_vals) + np.array(top2_vals), height=h_g, color="#DCEAF5", edgecolor=INK, linewidth=0.50, label="Other donors", zorder=3)
+    h_g = 0.60
+    b_t1 = ax_g.barh(y_g, top1_vals, height=h_g, color=C_FAIL, edgecolor=INK, linewidth=0.50, label="Top-1 donor", zorder=3)
+    b_t2 = ax_g.barh(y_g, top2_vals, left=top1_vals, height=h_g, color=C_FAIL_SOFT, edgecolor=INK, linewidth=0.50, label="2nd donor", zorder=3)
+    b_re = ax_g.barh(y_g, rest_vals, left=np.array(top1_vals) + np.array(top2_vals), height=h_g, color=C_PASS_MIST, edgecolor=INK, linewidth=0.50, label="Other donors", zorder=3)
     ax_g.axhline(3.5, color=INK, ls="--", lw=0.75, zorder=4)
 
     ax_g.set_yticks(y_g)
@@ -254,51 +258,14 @@ def main() -> None:
     ax_g.set_xlim(0, 100)
     ax_g.set_xticks([0, 25, 50, 75, 100])
     ax_g.set_xlabel("Donor share of lineage cells (%)", fontsize=FS_LABEL)
-    ax_g.set_title("Lineage donor composition", fontsize=FS_TITLE, pad=6.5)
-    panel_tag(ax_g, "g", dx=-0.46, dy=1.06)
-
-    # ==================================================================
-    # Panel h: Classifier Accuracy vs. Low Local Donor Support
-    # ==================================================================
-    ax_h = fig.add_subplot(gs_r3[0, 1])
-    pos_h = ax_h.get_position()
-    ax_h.set_position([pos_h.x0 + 0.088, pos_h.y0, pos_h.width - 0.088, pos_h.height * 0.96])
-    style_open_axes(ax_h, grid_axis="x")
-
-    sel_idx = df_sel.set_index("cohort")
-    atlas_rows = [
-        ("Baron_Pancreas", "Baron"),
-        ("HCA_Heart_Full", "HCA full"),
-        ("HCA_Heart_Nuclei", "HCA nuclei"),
-        ("Kang_PBMC", "Kang"),
-    ]
-    y_h = np.arange(len(atlas_rows))[::-1]
-    h_b = 0.34
-    mono_vals = [float(sel_idx.loc[c, "pct_unsupported_pca"]) for c, _ in atlas_rows]
-    acc_vals = [float(sel_idx.loc[c, "unsup_acc_pct"]) for c, _ in atlas_rows]
-
-    b_m = ax_h.barh(y_h + h_b / 2, mono_vals, height=h_b, color=OI_VERMILION, edgecolor=INK, linewidth=0.55, label="Low support ($D_{\\mathrm{eff}} < 2$)", zorder=3)
-    b_a = ax_h.barh(y_h - h_b / 2, acc_vals, height=h_b, color=OI_BLUE, edgecolor=INK, linewidth=0.55, label="$k$-NN acc. in low support", zorder=3)
-
-    ax_h.set_yticks(y_h)
-    ax_h.set_yticklabels([lbl for _, lbl in atlas_rows], fontsize=FS_TICK)
-    ax_h.set_xlim(0, 105)
-    ax_h.set_xticks([0, 25, 50, 75, 100])
-    ax_h.set_xlabel("Rate (%)", fontsize=FS_LABEL)
-    ax_h.set_title("Accuracy inside low-support niches", fontsize=FS_TITLE, pad=6.5)
-    panel_tag(ax_h, "h", dx=-0.30, dy=1.06)
+    ax_g.set_title("Lineage donor composition driving local support gaps", fontsize=FS_TITLE, pad=6.5)
+    panel_tag(ax_g, "g", dx=-0.27, dy=1.06)
 
     fig.legend(
         handles=[b_t1, b_t2, b_re],
         labels=["Top-1 donor", "2nd donor", "Other donors"],
-        loc="lower center", bbox_to_anchor=(0.31, 0.008),
-        ncol=3, fontsize=FS_TICK, frameon=False, columnspacing=1.0, handlelength=1.25,
-    )
-    fig.legend(
-        handles=[b_m, b_a],
-        labels=["Low support ($D_{\\mathrm{eff}} < 2$)", "$k$-NN acc. in low support"],
-        loc="lower center", bbox_to_anchor=(0.78, 0.008),
-        ncol=2, fontsize=FS_TICK, frameon=False, columnspacing=1.0, handlelength=1.25,
+        loc="lower center", bbox_to_anchor=(0.555, 0.008),
+        ncol=3, fontsize=FS_TICK, frameon=False, columnspacing=1.50, handlelength=1.35,
     )
 
     fig.savefig(FIG_DIR / "Fig2_atlas_monopolies.pdf")

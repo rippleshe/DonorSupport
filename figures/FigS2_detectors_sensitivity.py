@@ -1,7 +1,7 @@
 """Supplementary Figure S2: Cross-Detector Invariance, Calibration Matrices, and Sister-Lineage Stress Tests.
 
-Homogeneous 3-row Elsevier CBC layout (unified 8.0-10.5 pt pure-black Arial, frameless legends,
-zero bar-top number clutter):
+Homogeneous 3-row Elsevier CBC layout (unified 8.0-10.5 pt pure-black Arial, global terracotta /
+steel-blue semantic color lock, frameless legends, zero bar-top number clutter):
   Row 1 (a-b): Grouped bars — Cross-detector scaling invariance in Baron pancreas (a) and HCA heart (b).
   Row 2 (c-d): Paired heatmaps sharing ONE FPR / alpha colorbar — Multi-alpha (c) and multi-k (d) stability.
   Row 3 (e):   Wide grouped bar chart — Primary and overlapping sister-lineage stress tests (6 held-out lineages).
@@ -13,7 +13,7 @@ from pathlib import Path
 import sys
 
 import matplotlib.gridspec as gridspec
-from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
+from matplotlib.colors import TwoSlopeNorm
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -23,26 +23,21 @@ sys.path.insert(0, str(FIG_DIR))
 
 from _cbc_style import (
     CBC_FULL_IN,
+    CMAP_FPR,
+    C_FAIL,
+    C_FAIL_SOFT,
+    C_PASS,
+    C_PASS_SOFT,
     FS_LABEL,
     FS_TICK,
     FS_TITLE,
     INK,
-    OI_AMBER,
-    OI_BLUE,
-    OI_SKY,
-    OI_VERMILION,
     RESULTS_DIR,
     apply_cbc_style,
     panel_tag,
     style_colorbar,
     style_open_axes,
     sync_manuscript_copy,
-)
-
-CMAP_DIV = LinearSegmentedColormap.from_list(
-    "cbc_fpr_supp",
-    ["#084594", "#4292C6", "#DCEAF5", "#F8F9FA", "#FDD49E", "#E6550D", "#8B1A1A"],
-    N=256,
 )
 
 
@@ -78,9 +73,9 @@ def main() -> None:
         per_d = sub.groupby(["detector", "D_ref", "N_ref", "test_donor"], as_index=False)["fpr_known_to_novel_pct"].mean()
 
         specs = [
-            (1, n_lo, OI_AMBER, f"$D=1, N={n_lo}$"),
-            (1, n_hi, OI_VERMILION, f"$D=1, N={n_hi}$"),
-            (d_hi, n_hi, OI_BLUE, f"$D={d_hi}, N={n_hi}$"),
+            (1, n_lo, C_FAIL_SOFT, f"$D=1, N={n_lo}$"),
+            (1, n_hi, C_FAIL, f"$D=1, N={n_hi}$"),
+            (d_hi, n_hi, C_PASS, f"$D={d_hi}, N={n_hi}$"),
         ]
         for s_i, (d_v, n_v, col, lbl) in enumerate(specs):
             means, ses = [], []
@@ -98,7 +93,7 @@ def main() -> None:
 
         ax.set_xticks(x)
         ax.set_xticklabels([lbl for _, lbl in det_order], fontsize=FS_TICK)
-        ax.set_ylim(0, 74 if cohort == "Baron_Pancreas" else 64)
+        ax.set_ylim(0, 78 if cohort == "Baron_Pancreas" else 74)
         ax.set_yticks([0, 20, 40, 60])
         ax.set_ylabel("FPR (%)", fontsize=FS_LABEL)
         ax.set_title(title, fontsize=FS_TITLE, pad=6.0)
@@ -136,7 +131,7 @@ def main() -> None:
             mat_val[r_i, c_i] = v
             mat_rat[r_i, c_i] = v / float(a_val)
 
-    im_c = ax_c.imshow(mat_rat, cmap=CMAP_DIV, norm=norm_r, aspect="auto")
+    im_c = ax_c.imshow(mat_rat, cmap=CMAP_FPR, norm=norm_r, aspect="auto")
     for r_i in range(len(row_specs_a)):
         for c_i in range(len(alphas)):
             val = mat_val[r_i, c_i]
@@ -183,7 +178,7 @@ def main() -> None:
         for c_i, kv in enumerate(ks):
             mat_k[r_i, c_i] = float(sub[sub["k"] == kv][col].mean())
 
-    ax_d.imshow(mat_k / 10.0, cmap=CMAP_DIV, norm=norm_r, aspect="auto")
+    ax_d.imshow(mat_k / 10.0, cmap=CMAP_FPR, norm=norm_r, aspect="auto")
     for r_i in range(len(row_specs_k)):
         for c_i in range(len(ks)):
             v = mat_k[r_i, c_i]
@@ -212,7 +207,6 @@ def main() -> None:
     ax_d.set_title("Stability across $k \\in \\{15, 30, 50\\}$", fontsize=FS_TITLE, pad=6.0)
     panel_tag(ax_d, "d", dx=-0.46, dy=1.05)
 
-    # Position shared colorbar tightly beside panel d
     p_d = ax_d.get_position()
     cax_cd = fig.add_axes([p_d.x1 + 0.018, p_d.y0, 0.018, p_d.height])
     cb_cd = fig.colorbar(im_c, cax=cax_cd, extend="max")
@@ -241,8 +235,8 @@ def main() -> None:
         lodo_fprs.append(float(sub["lodo_fpr_pct"].mean()))
 
     ax_e.axhline(10.0, color=INK, ls="--", lw=0.85, zorder=1)
-    ax_e.bar(xl - wl / 2, aurocs, width=wl, color=OI_SKY, edgecolor=INK, linewidth=0.50, label="Novelty AUROC (%)", zorder=3)
-    ax_e.bar(xl + wl / 2, lodo_fprs, width=wl, color=OI_BLUE, edgecolor=INK, linewidth=0.50, label="Nested LODO FPR (%)", zorder=3)
+    ax_e.bar(xl - wl / 2, aurocs, width=wl, color=C_PASS_SOFT, edgecolor=INK, linewidth=0.50, label="Novelty AUROC (%)", zorder=3)
+    ax_e.bar(xl + wl / 2, lodo_fprs, width=wl, color=C_PASS, edgecolor=INK, linewidth=0.50, label="Nested LODO FPR (%)", zorder=3)
 
     ax_e.set_xticks(xl)
     ax_e.set_xticklabels([lbl for _, _, lbl in lineages], fontsize=FS_TICK)

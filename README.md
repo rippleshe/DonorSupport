@@ -20,7 +20,7 @@
 | --- | --- |
 | `donorsupport/` | Core Python package (`data.py`, `embeddings.py`, `detectors.py`, `audit.py`, `calibration.py`, `anndata_io.py`) |
 | `benchmarks/` | Benchmark evaluation scripts and macro/table generator (`reporting.py`) |
-| `figures/` | Matplotlib figure scripts (`Fig1`–`Fig4`, `FigS1`–`FigS2`, `GraphicalAbstract.py`, `build_all_figures.py`) |
+| `figures/` | Matplotlib figure scripts (`Fig1`–`Fig4`, `FigS1`–`FigS3`, `GraphicalAbstract.py`, `build_all_figures.py`) |
 | `results/` | Precomputed CSV outputs, 38-donor manifest, and `SUMMARY_TABLES.md` for figure and macro regeneration |
 | `manuscript/elsevier_cbc/` | LaTeX manuscript (`main.tex`), Supplementary Material (`supplementary.tex`), `metrics_macros.tex`, `references.bib`, `compile.ps1`, and submission packager |
 | `tests/` | Unit tests (`test_donorsupport.py`) and synthetic `AnnData` quickstart (`quickstart_anndata.py`) |

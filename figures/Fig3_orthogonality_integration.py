@@ -1,14 +1,10 @@
-"""Figure 3: Complementarity to Query Confidence and Organ-Dependent Batch Integration Trade-Offs.
+"""Figure 3: Complementarity of Local Donor Support to Query Label Confidence.
 
-Clean 2x2 unified bar-chart architecture (strict 8.0-10.5 pt typography, zero callout boxes, zero bar-top
-number spam, two non-overlapping row legends):
-  Top Row (a-b, shared top legend) — Complementarity at 50% Retained Coverage:
-    a: Retained novel recall (% of full coverage; dashed line = 50% random expectation).
-    b: Relative known-cell label risk (% of full coverage; dashed line = 100% baseline).
-  Bottom Row (c-d, shared bottom legend) — Organ-Dependent Batch Integration Trade-Offs:
-    c: Deployed nested-LODO novel recall (%) across Unintegrated PCA, Symphony-LODO, and Harmony-Joint.
-    d: Low-support cell share (D_eff < 2, %) before vs. after Symphony-LODO (dashed line separates
-       structural donor gaps above from shift-driven gaps below).
+Compact half-page 1x2 mirror figure (190.0 x 84.0 mm; ONE story, ONE visual grammar, ONE shared
+top frameless legend; hero steel-blue D_eff vs. neutral cool-gray confidence baselines):
+  a: Novel-cell recall retained at 50% coverage (% of full coverage; dashed line = 50% random).
+  b: Known-cell label risk at 50% coverage (% of full coverage; dashed line = 100% no change).
+  (Batch-integration trade-offs appear in Table 2 and Supplementary Fig. S3c.)
 """
 
 from __future__ import annotations
@@ -26,15 +22,13 @@ sys.path.insert(0, str(FIG_DIR))
 
 from _cbc_style import (
     CBC_FULL_IN,
+    C_GRAY_DARK,
+    C_GRAY_LIGHT,
+    C_PASS,
     FS_LABEL,
     FS_TICK,
     FS_TITLE,
     INK,
-    OI_AMBER,
-    OI_BLUE,
-    OI_PURPLE,
-    OI_SLATE,
-    OI_VERMILION,
     RESULTS_DIR,
     apply_cbc_style,
     panel_tag,
@@ -52,28 +46,15 @@ def main() -> None:
     apply_cbc_style()
 
     df_rc = pd.read_csv(RESULTS_DIR / "risk_coverage_orthogonality.csv")
-    df_int = pd.read_csv(RESULTS_DIR / "integration_tradeoff_summary.csv")
-    df_mono = pd.read_csv(RESULTS_DIR / "monopoly_summary_all_cohorts.csv")
-    df_sel = pd.read_csv(RESULTS_DIR / "monopoly_selective_transfer.csv").set_index("cohort")
-
     rc15 = df_rc[(df_rc["k"] == 15) & (df_rc["embedding"] == "Unintegrated_PCA")]
-    int15 = df_int[df_int["k"] == 15]
 
-    fig = plt.figure(figsize=(CBC_FULL_IN, 6.45))
-    gs_top = gridspec.GridSpec(
+    fig = plt.figure(figsize=(CBC_FULL_IN, 3.30))
+    gs = gridspec.GridSpec(
         1, 2, figure=fig,
-        width_ratios=[1.0, 1.0], wspace=0.26,
-        left=0.088, right=0.985, top=0.892, bottom=0.585,
-    )
-    gs_bot = gridspec.GridSpec(
-        1, 2, figure=fig,
-        width_ratios=[1.0, 1.0], wspace=0.50,
-        left=0.088, right=0.985, top=0.440, bottom=0.140,
+        width_ratios=[1.0, 1.0], wspace=0.25,
+        left=0.088, right=0.985, top=0.790, bottom=0.175,
     )
 
-    # ==================================================================
-    # Top Row (a-b): Mirror-Contrast Complementarity Bars at 50% Coverage
-    # ==================================================================
     benchmarks = [
         ("Baron_Pancreas", "ductal", "Baron\nductal"),
         ("HCA_Heart_Nuclei", "Myeloid", "HCA\nMyeloid"),
@@ -81,23 +62,23 @@ def main() -> None:
         ("HCA_Heart_Nuclei", "Atrial_Cardiomyocyte", "HCA\nAtrial CM"),
     ]
     strat_bars = [
-        ("D_eff", OI_BLUE, "$D_{\\mathrm{eff}}(x)$ (donor support)"),
-        ("VoteConf", OI_PURPLE, "VoteConf (query label)"),
-        ("CorrDelta", OI_AMBER, "CorrDelta (SingleR-style)"),
+        ("D_eff", C_PASS, "$D_{\\mathrm{eff}}(x)$ (donor support)"),
+        ("VoteConf", C_GRAY_DARK, "VoteConf (query label)"),
+        ("CorrDelta", C_GRAY_LIGHT, "CorrDelta (SingleR-style)"),
     ]
 
     x_top = np.arange(len(benchmarks), dtype=float)
     w_top = 0.24
 
-    ax_a = fig.add_subplot(gs_top[0, 0])
-    ax_b = fig.add_subplot(gs_top[0, 1])
+    ax_a = fig.add_subplot(gs[0, 0])
+    ax_b = fig.add_subplot(gs[0, 1])
     style_open_axes(ax_a, grid_axis="y")
     style_open_axes(ax_b, grid_axis="y")
 
     for ax in (ax_a, ax_b):
         ax.axvline(2.50, color="#B8C2CC", ls=":", lw=0.85, zorder=1)
 
-    h_ref = ax_a.axhline(50.0, color=INK, ls="--", lw=0.85, label="Reference (50% / 100%)", zorder=1.5)
+    ax_a.axhline(50.0, color=INK, ls="--", lw=0.85, label="Reference (50% / 100%)", zorder=1.5)
     ax_b.axhline(100.0, color=INK, ls="--", lw=0.85, zorder=1.5)
 
     for s_i, (st_key, col, lbl) in enumerate(strat_bars):
@@ -114,7 +95,7 @@ def main() -> None:
 
         xpos = x_top + (s_i - 1) * w_top
         ax_a.bar(xpos, rec_rel, width=w_top, color=col, edgecolor=INK, linewidth=0.55, label=lbl, zorder=3)
-        ax_b.bar(xpos, risk_rel, width=w_top, color=col, edgecolor=INK, linewidth=0.55, zorder=3)
+        ax_b.bar(xpos, risk_rel, width=w_top, color=col, edgecolor=INK, linewidth=0.55, label=lbl, zorder=3)
 
     for ax in (ax_a, ax_b):
         ax.set_xticks(x_top)
@@ -124,108 +105,22 @@ def main() -> None:
     ax_a.set_ylim(0, 112)
     ax_a.set_yticks([0, 25, 50, 75, 100])
     ax_a.set_ylabel("Retained novel recall (%)", fontsize=FS_LABEL)
-    ax_a.set_title("Novel recall at 50% coverage", fontsize=FS_TITLE, pad=6.0)
-    panel_tag(ax_a, "a", dx=-0.18, dy=1.07)
+    ax_a.set_title("Novel recall at 50% coverage", fontsize=FS_TITLE, pad=7.0)
+    panel_tag(ax_a, "a", dx=-0.18, dy=1.08)
 
     ax_b.set_ylim(0, 155)
     ax_b.set_yticks([0, 50, 100, 150])
     ax_b.set_ylabel("Relative label risk (%)", fontsize=FS_LABEL)
-    ax_b.set_title("Label risk at 50% coverage", fontsize=FS_TITLE, pad=6.0)
-    panel_tag(ax_b, "b", dx=-0.18, dy=1.07)
+    ax_b.set_title("Known-cell label risk at 50% coverage", fontsize=FS_TITLE, pad=7.0)
+    panel_tag(ax_b, "b", dx=-0.18, dy=1.08)
 
     h_top, l_top = ax_a.get_legend_handles_labels()
-    # Order bars first, reference line last
     h_top = h_top[1:] + [h_top[0]]
     l_top = l_top[1:] + [l_top[0]]
     fig.legend(
         handles=h_top, labels=l_top,
-        loc="upper center", bbox_to_anchor=(0.535, 0.988),
+        loc="upper center", bbox_to_anchor=(0.535, 0.985),
         ncol=4, fontsize=FS_TICK, frameon=False, columnspacing=1.10, handlelength=1.25,
-    )
-
-    # ==================================================================
-    # Panel c: Batch Integration Trade-Off (Deployed Nested-LODO Recall Bars)
-    # ==================================================================
-    ax_c = fig.add_subplot(gs_bot[0, 0])
-    style_open_axes(ax_c, grid_axis="y")
-
-    int_m = _donor_mean(int15, ["cohort", "novel_ct", "embedding"], ["auroc_pct", "lodo_novel_rec_pct", "lodo_fpr_pct"])
-    organs_c = [
-        ("Baron_Pancreas", "ductal", "Baron"),
-        ("Kang_PBMC", "B", "Kang"),
-        ("HCA_Heart_Nuclei", "Atrial_Cardiomyocyte", "HCA heart"),
-    ]
-    emb_bars = [
-        ("Unintegrated_PCA", OI_VERMILION, "Unintegrated PCA"),
-        ("Symphony_LODO", OI_BLUE, "Symphony-LODO"),
-        ("Harmony_Joint", OI_SLATE, "Harmony-Joint"),
-    ]
-    xc = np.arange(len(organs_c), dtype=float)
-    wc = 0.25
-
-    bot_handles, bot_labels = [], []
-    for e_i, (ename, col, lbl) in enumerate(emb_bars):
-        recs = []
-        for cname, nct, _ in organs_c:
-            val = float(int_m[(int_m["cohort"] == cname) & (int_m["novel_ct"] == nct) & (int_m["embedding"] == ename)]["lodo_novel_rec_pct"].iloc[0])
-            recs.append(val)
-        xpos = xc + (e_i - 1) * wc
-        b_c = ax_c.bar(xpos, recs, width=wc, color=col, edgecolor=INK, linewidth=0.55, label=lbl, zorder=3)
-        bot_handles.append(b_c)
-        bot_labels.append(lbl)
-
-    ax_c.set_xticks(xc)
-    ax_c.set_xticklabels([o[2] for o in organs_c], fontsize=FS_TICK)
-    ax_c.set_xlim(-0.52, 2.55)
-    ax_c.set_ylim(0, 85)
-    ax_c.set_yticks([0, 20, 40, 60, 80])
-    ax_c.set_ylabel("Deployed LODO recall (%)", fontsize=FS_LABEL)
-    ax_c.set_title("Batch integration trade-off", fontsize=FS_TITLE, pad=6.0)
-    panel_tag(ax_c, "c", dx=-0.18, dy=1.07)
-
-    # ==================================================================
-    # Panel d: Low Donor Support Before vs. After Symphony-LODO (Clean Paired Bars)
-    # ==================================================================
-    ax_d = fig.add_subplot(gs_bot[0, 1])
-    style_open_axes(ax_d, grid_axis="x")
-
-    nuc_pca = float(df_sel.loc["HCA_Heart_Nuclei", "pct_unsupported_pca"])
-    nuc_sym = float(df_sel.loc["HCA_Heart_Nuclei", "pct_unsupported_symphony"])
-
-    bar_specs = [
-        ("Baron: Acinar", float(df_mono[(df_mono["cohort"] == "Baron_Pancreas") & (df_mono["cell_type"] == "acinar")]["pct_below_deff2"].iloc[0]),
-         float(df_mono[(df_mono["cohort"] == "Baron_Pancreas") & (df_mono["cell_type"] == "acinar")]["symphony_pct_below_deff2"].iloc[0])),
-        ("Baron: Endothelial", float(df_mono[(df_mono["cohort"] == "Baron_Pancreas") & (df_mono["cell_type"] == "endothelial")]["pct_below_deff2"].iloc[0]),
-         float(df_mono[(df_mono["cohort"] == "Baron_Pancreas") & (df_mono["cell_type"] == "endothelial")]["symphony_pct_below_deff2"].iloc[0])),
-        ("HCA: Endothelial", float(df_mono[(df_mono["cohort"] == "HCA_Heart_Full") & (df_mono["cell_type"] == "Endothelial")]["pct_below_deff2"].iloc[0]),
-         float(df_mono[(df_mono["cohort"] == "HCA_Heart_Full") & (df_mono["cell_type"] == "Endothelial")]["symphony_pct_below_deff2"].iloc[0])),
-        ("HCA: Lymphoid", float(df_mono[(df_mono["cohort"] == "HCA_Heart_Full") & (df_mono["cell_type"] == "Lymphoid")]["pct_below_deff2"].iloc[0]),
-         float(df_mono[(df_mono["cohort"] == "HCA_Heart_Full") & (df_mono["cell_type"] == "Lymphoid")]["symphony_pct_below_deff2"].iloc[0])),
-        ("HCA: Vent. CM", float(df_mono[(df_mono["cohort"] == "HCA_Heart_Full") & (df_mono["cell_type"] == "Ventricular_Cardiomyocyte")]["pct_below_deff2"].iloc[0]),
-         float(df_mono[(df_mono["cohort"] == "HCA_Heart_Full") & (df_mono["cell_type"] == "Ventricular_Cardiomyocyte")]["symphony_pct_below_deff2"].iloc[0])),
-        ("HCA nuclei (all)", nuc_pca, nuc_sym),
-    ]
-
-    yd = np.arange(len(bar_specs))[::-1].astype(float)
-    hd = 0.34
-    for yi, (_, v_pca, v_sym) in zip(yd, bar_specs):
-        ax_d.barh(yi + hd / 2, v_pca, height=hd, color=OI_VERMILION, edgecolor=INK, linewidth=0.55, zorder=3)
-        ax_d.barh(yi - hd / 2, v_sym, height=hd, color=OI_BLUE, edgecolor=INK, linewidth=0.55, zorder=3)
-
-    ax_d.axhline(1.5, color=INK, ls="--", lw=0.75, zorder=1.5)
-    ax_d.set_yticks(yd)
-    ax_d.set_yticklabels([b[0] for b in bar_specs], fontsize=FS_TICK)
-    ax_d.set_xlim(0, 105)
-    ax_d.set_xticks([0, 25, 50, 75, 100])
-    ax_d.set_xlabel("Cells with $D_{\\mathrm{eff}}(x) < 2$ (%)", fontsize=FS_LABEL)
-    ax_d.set_title("Low donor support: PCA vs. Symphony", fontsize=FS_TITLE, pad=6.0)
-    panel_tag(ax_d, "d", dx=-0.42, dy=1.07)
-
-    # Single shared frameless legend for bottom row (c & d)
-    fig.legend(
-        handles=bot_handles, labels=bot_labels,
-        loc="lower center", bbox_to_anchor=(0.535, 0.012),
-        ncol=3, fontsize=FS_TICK, frameon=False, columnspacing=1.60, handlelength=1.35,
     )
 
     fig.savefig(FIG_DIR / "Fig3_orthogonality_integration.pdf")
