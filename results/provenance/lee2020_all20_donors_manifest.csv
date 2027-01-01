@@ -1,0 +1,21 @@
+donor,condition,severity,n_cells,status,cohort_role,reason
+SW103,COVID-19,severe COVID-19 patient,4699,included,Lee2020_Severe_PBMC,"Severe COVID-19 disease query >= 1,000 cells"
+SW104,COVID-19,mild COVID-19 patient,5289,included,Lee2020_Mild_PBMC,"Mild COVID-19 >= 1,000 cells"
+SW105,Influenza,Influenza,5048,excluded,Excluded,Non-COVID/non-Healthy condition (Influenza)
+SW106,Influenza,Influenza,1406,excluded,Excluded,Non-COVID/non-Healthy condition (Influenza)
+SW107,Healthy,Healthy,4501,included,Lee2020_Healthy_PBMC,"Healthy control >= 1,000 cells"
+SW108,Influenza,Influenza,2786,excluded,Excluded,Non-COVID/non-Healthy condition (Influenza)
+SW109,Influenza,Influenza,1110,excluded,Excluded,Non-COVID/non-Healthy condition (Influenza)
+SW110,Influenza,Influenza,682,excluded,Excluded,Non-COVID/non-Healthy condition (Influenza)
+SW111,COVID-19,severe COVID-19 patient,400,excluded,Excluded,Below min_cells_per_donor=1000 threshold (n=400)
+SW112,COVID-19,severe COVID-19 patient,748,excluded,Excluded,Below min_cells_per_donor=1000 threshold (n=748)
+SW113,COVID-19,mild COVID-19 patient,4187,included,Lee2020_Mild_PBMC,"Mild COVID-19 >= 1,000 cells"
+SW114,COVID-19,mild COVID-19 patient,4745,included,Lee2020_Mild_PBMC,"Mild COVID-19 >= 1,000 cells"
+SW115,Healthy,Healthy,4788,included,Lee2020_Healthy_PBMC,"Healthy control >= 1,000 cells"
+SW116,Healthy,Healthy,4762,included,Lee2020_Healthy_PBMC,"Healthy control >= 1,000 cells"
+SW117,COVID-19,severe COVID-19 patient,1550,included,Lee2020_Severe_PBMC,"Severe COVID-19 disease query >= 1,000 cells"
+SW118,COVID-19,severe COVID-19 patient,2063,included,Lee2020_Severe_PBMC,"Severe COVID-19 disease query >= 1,000 cells"
+SW119,COVID-19,severe COVID-19 patient,1370,included,Lee2020_Severe_PBMC,"Severe COVID-19 disease query >= 1,000 cells"
+SW120,COVID-19,mild COVID-19 patient,3306,included,Lee2020_Mild_PBMC,"Mild COVID-19 >= 1,000 cells"
+SW121,Healthy,Healthy,4276,included,Lee2020_Healthy_PBMC,"Healthy control >= 1,000 cells"
+SW122,COVID-19,Asymptomatic case of COVID-19 patient,4529,excluded,Excluded,Non-target clinical stratum (Asymptomatic case of COVID-19 patient; n=1 donor)

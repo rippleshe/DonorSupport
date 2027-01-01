@@ -1,0 +1,5 @@
+held_out_donor,query_acinar_n,query_mean_deff,query_pct_below_2,ref_acinar_total,ref_top_donor,ref_top_n,ref_top_share_pct,ref_composition
+human1,110,1.0325951527272728,100.0,848,human3,843,99.41037735849056,human3=843; human2=3; human4=2
+human2,3,2.144181466666667,33.33333333333333,955,human3,843,88.27225130890054,human3=843; human1=110; human4=2
+human3,843,1.104782646619217,96.79715302491103,115,human1,110,95.65217391304348,human1=110; human2=3; human4=2
+human4,2,1.9682434,50.0,956,human3,843,88.17991631799164,human3=843; human1=110; human2=3

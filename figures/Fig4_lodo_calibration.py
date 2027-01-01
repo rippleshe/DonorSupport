@@ -57,10 +57,10 @@ def main() -> None:
         hspace=0.46,
         left=0.088, right=0.985, top=0.865, bottom=0.100,
     )
-    gs_top = outer[0].subgridspec(1, 2, width_ratios=[4.35, 1.55], wspace=0.26)
+    gs_top = outer[0].subgridspec(1, 2, width_ratios=[3.85, 2.05], wspace=0.25)
 
     # ==================================================================
-    # Top Row (a): 34-Donor FPR Across 5 Cohorts + Severe COVID-19 Shift
+    # Top Row (a): 34-Donor Paired FPR + Paired Patient COVID-19 QC Shift
     # ==================================================================
     ax_a1 = fig.add_subplot(gs_top[0, 0])
     ax_a2 = fig.add_subplot(gs_top[0, 1])
@@ -68,12 +68,9 @@ def main() -> None:
     style_open_axes(ax_a2, grid_axis="y")
 
     cal10 = df_cal[df_cal["alpha_pct"] == 10]
-    sev_df = df_dec[df_dec["check_name"] == "Lee2020_Healthy_to_Severe"]
-    plt_clean_df = df_plt[
-        (df_plt["analysis"] == "PlateletFiltered_Default_PCA")
-        & (df_plt["group"].str.startswith("Severe_Clean_"))
-    ]
-    plt_clean_vals = plt_clean_df["flag_rate_pct"].to_numpy(dtype=float)
+    sev_df = df_dec[df_dec["check_name"] == "Lee2020_Healthy_to_Severe"].set_index("donor")
+    plt_def = df_plt[df_plt["analysis"] == "PlateletFiltered_Default_PCA"]
+    plt_hlth_vals = plt_def[plt_def["group"].str.startswith("Healthy_LODO_")]["flag_rate_pct"].to_numpy(dtype=float)
 
     cohorts_a = [
         ("Baron_Pancreas", "Baron\n($D = 4$)"),
@@ -86,33 +83,36 @@ def main() -> None:
     w1 = 0.34
     l_nom = ax_a1.axhline(10.0, color=INK, ls="--", lw=0.85, zorder=1)
 
-    a_handles = []
-    for m_i, (col_cal, color, lbl) in enumerate([
-        ("cell_fpr_pct", C_FAIL, "Cell LOO"),
-        ("lodo_fpr_pct", C_PASS, "Nested LODO"),
-    ]):
-        means, ses = [], []
-        for c_i, (cname, _) in enumerate(cohorts_a):
-            sub_c = cal10[cal10["cohort"] == cname]
-            vals = sub_c[col_cal].to_numpy(dtype=float)
-            means.append(float(np.mean(vals)))
-            ses.append(float(np.std(vals, ddof=1) / np.sqrt(vals.size)) if vals.size > 1 else 0.0)
-            xpos = c_i + (m_i - 0.5) * w1
-            offsets = np.linspace(-0.08, 0.08, vals.size) if vals.size > 1 else np.array([0.0])
-            x_pts = np.empty_like(vals)
-            x_pts[np.argsort(vals)] = xpos + offsets
-            ax_a1.scatter(
-                x_pts, vals, s=12.5, c="white", edgecolors=INK,
-                linewidths=0.55, alpha=0.92, zorder=4.2,
-            )
+    cell_means, cell_ses, lodo_means, lodo_ses = [], [], [], []
+    for c_i, (cname, _) in enumerate(cohorts_a):
+        sub_c = cal10[cal10["cohort"] == cname].sort_values("lodo_fpr_pct")
+        vc = sub_c["cell_fpr_pct"].to_numpy(dtype=float)
+        vl = sub_c["lodo_fpr_pct"].to_numpy(dtype=float)
+        cell_means.append(float(np.mean(vc)))
+        cell_ses.append(float(np.std(vc, ddof=1) / np.sqrt(vc.size)) if vc.size > 1 else 0.0)
+        lodo_means.append(float(np.mean(vl)))
+        lodo_ses.append(float(np.std(vl, ddof=1) / np.sqrt(vl.size)) if vl.size > 1 else 0.0)
 
-        bar_h = ax_a1.bar(
-            x1 + (m_i - 0.5) * w1, means, width=w1, yerr=ses,
-            color=color, edgecolor=INK, linewidth=0.55, alpha=0.90,
-            error_kw=dict(ecolor=INK, elinewidth=0.75, capsize=2.0),
-            label=lbl, zorder=3,
-        )
-        a_handles.append(bar_h)
+        offs = np.linspace(-0.075, 0.075, vc.size) if vc.size > 1 else np.array([0.0])
+        xc = c_i - 0.5 * w1 + offs
+        xl = c_i + 0.5 * w1 + offs
+        for x0, y0, x1p, y1p in zip(xc, vc, xl, vl):
+            ax_a1.plot([x0, x1p], [y0, y1p], color="#9AA5B4", lw=0.60, alpha=0.72, zorder=3.6)
+        ax_a1.scatter(xc, vc, s=12.5, c="white", edgecolors=INK, linewidths=0.55, alpha=0.94, zorder=4.2)
+        ax_a1.scatter(xl, vl, s=12.5, c="white", edgecolors=INK, linewidths=0.55, alpha=0.94, zorder=4.2)
+
+    bar_cell = ax_a1.bar(
+        x1 - 0.5 * w1, cell_means, width=w1, yerr=cell_ses,
+        color=C_FAIL, edgecolor=INK, linewidth=0.55, alpha=0.88,
+        error_kw=dict(ecolor=INK, elinewidth=0.75, capsize=2.0),
+        label="Cell LOO", zorder=3,
+    )
+    bar_lodo = ax_a1.bar(
+        x1 + 0.5 * w1, lodo_means, width=w1, yerr=lodo_ses,
+        color=C_PASS, edgecolor=INK, linewidth=0.55, alpha=0.88,
+        error_kw=dict(ecolor=INK, elinewidth=0.75, capsize=2.0),
+        label="Nested LODO", zorder=3,
+    )
 
     ax_a1.set_xticks(x1)
     ax_a1.set_xticklabels([lbl for _, lbl in cohorts_a], fontsize=FS_TICK)
@@ -121,48 +121,60 @@ def main() -> None:
     ax_a1.set_yticks([0, 10, 20, 30])
     ax_a1.set_ylabel("Known-cell / proxy FPR (%)", fontsize=FS_LABEL)
     ax_a1.set_title("Cross-donor calibration across all 34 donors ($\\alpha = 10\\%$)", fontsize=FS_TITLE, pad=7.0)
-    panel_tag(ax_a1, "a", dx=-0.12, dy=1.08)
+    panel_tag(ax_a1, "a", dx=-0.13, dy=1.08)
 
-    hlth_lodo = float(cal10[cal10["cohort"] == "Lee2020_Healthy_PBMC"]["lodo_fpr_pct"].mean())
-    ax_a2.axhline(hlth_lodo, color=INK, ls="--", lw=0.85, zorder=1.5)
-    w2 = 0.28
-    sev_series = [
-        (sev_df["cell_flag_pct"].to_numpy(dtype=float), C_FAIL, None),
-        (sev_df["lodo_flag_pct"].to_numpy(dtype=float), C_PASS, None),
-        (plt_clean_vals, C_NOVEL, "LODO (QC-filtered)"),
-    ]
-    b_filt = None
-    for s_i, (vals, color, lbl) in enumerate(sev_series):
-        mv = float(np.mean(vals))
-        sv = float(np.std(vals, ddof=1) / np.sqrt(vals.size))
-        xpos = (s_i - 1) * w2
-        bh = ax_a2.bar(
-            [xpos], [mv], width=w2, yerr=[sv],
-            color=color, edgecolor=INK, linewidth=0.55, alpha=0.90,
-            error_kw=dict(ecolor=INK, elinewidth=0.75, capsize=1.8), zorder=3,
-        )
-        if lbl is not None:
-            b_filt = bh
-        offs = np.linspace(-0.055, 0.055, vals.size)
-        x_pts = np.empty_like(vals)
-        x_pts[np.argsort(vals)] = xpos + offs
-        ax_a2.scatter(x_pts, vals, s=12.5, c="white", edgecolors=INK, linewidths=0.55, zorder=4.2)
+    # Panel a right: Paired per-patient COVID-19 shift before/after QC filtering + QC-filtered Healthy LODO
+    ax_a2.axhline(10.0, color=INK, ls="--", lw=0.85, zorder=1.5)
+    sev_pats = ["SW103", "SW117", "SW118", "SW119"]
+    sev_raw = np.array([float(sev_df.loc[p, "lodo_flag_pct"]) for p in sev_pats], dtype=float)
+    sev_qc = np.array([
+        float(plt_def[plt_def["group"] == f"Severe_Clean_{p}"]["flag_rate_pct"].iloc[0])
+        for p in sev_pats
+    ], dtype=float)
 
-    ax_a2.set_xticks([0.0])
-    ax_a2.set_xticklabels(["Severe COVID\n($n = 4$)"], fontsize=FS_TICK)
-    ax_a2.set_xlim(-0.54, 0.54)
+    # Healthy (QC-filtered LODO, n=4) at x=0
+    h_offs = np.linspace(-0.08, 0.08, plt_hlth_vals.size)
+    h_ord = np.argsort(plt_hlth_vals)
+    ax_a2.scatter(
+        0.0 + h_offs, plt_hlth_vals[h_ord], s=26, c=C_PASS,
+        edgecolors=INK, linewidths=0.55, zorder=4.2,
+    )
+    med_h = float(np.median(plt_hlth_vals))
+    ax_a2.plot([-0.20, 0.20], [med_h, med_h], color=INK, lw=1.7, zorder=4.5)
+
+    # Severe (Raw LODO -> QC-filtered LODO, n=4 paired patients) at x=1 -> x=2
+    for pat, y_r, y_q in zip(sev_pats, sev_raw, sev_qc):
+        ax_a2.plot([1.0, 2.0], [y_r, y_q], color="#5A6577", lw=1.05, alpha=0.85, zorder=3.2)
+    ax_a2.scatter(
+        np.full(len(sev_pats), 1.0), sev_raw, s=26, c=C_PASS,
+        edgecolors=INK, linewidths=0.55, zorder=4.2,
+    )
+    h_qc = ax_a2.scatter(
+        np.full(len(sev_pats), 2.0), sev_qc, s=28, c=C_NOVEL,
+        edgecolors=INK, linewidths=0.55, zorder=4.4,
+    )
+    med_r = float(np.median(sev_raw))
+    med_q = float(np.median(sev_qc))
+    ax_a2.plot([0.82, 1.18], [med_r, med_r], color=INK, lw=1.7, zorder=4.5)
+    ax_a2.plot([1.82, 2.18], [med_q, med_q], color=INK, lw=1.7, zorder=4.5)
+    ax_a2.text(2.07, float(sev_qc[sev_pats.index("SW119")]) + 1.5, "SW119", ha="left", va="center", fontsize=FS_TICK, color=INK)
+
+    ax_a2.set_xticks([0.0, 1.0, 2.0])
+    ax_a2.set_xticklabels(["Healthy\n(QC)", "Severe\n(Raw)", "Severe\n(QC)"], fontsize=FS_TICK)
+    ax_a2.set_xlim(-0.42, 2.56)
     ax_a2.set_ylim(0, 102.0)
     ax_a2.set_yticks([0, 25, 50, 75, 100])
     ax_a2.set_ylabel("Flagged (%)", fontsize=FS_LABEL, labelpad=2.5)
-    ax_a2.set_title("Disease shift", fontsize=FS_TITLE, pad=7.0)
+    ax_a2.set_title("Per-patient COVID shift", fontsize=FS_TITLE, pad=7.0)
 
     # Single unified frameless legend across top of figure for Row a
+    h_med = plt.Line2D([], [], color=INK, lw=1.7)
     fig.legend(
-        handles=[a_handles[0], a_handles[1], b_filt, l_nom],
-        labels=["Cell LOO", "Nested LODO", "LODO (QC-filtered)", "10% / Healthy baseline"],
+        handles=[bar_cell, bar_lodo, h_qc, h_med, l_nom],
+        labels=["Cell LOO", "Nested LODO", "LODO (QC-filtered)", "Median", "10% nominal"],
         loc="upper center", bbox_to_anchor=(0.535, 0.980),
-        ncol=4, fontsize=FS_TICK, frameon=False,
-        columnspacing=1.20, handlelength=1.30, handletextpad=0.35,
+        ncol=5, fontsize=FS_TICK, frameon=False,
+        columnspacing=0.95, handlelength=1.20, handletextpad=0.30,
     )
 
     # ==================================================================

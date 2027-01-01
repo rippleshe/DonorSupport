@@ -207,6 +207,11 @@ def main() -> None:
     cax = fig.add_axes([p_last.x1 + 0.015, p_last.y0, 0.016, p_last.height])
     cb = fig.colorbar(im_ref, cax=cax)
     style_colorbar(cb, "FPR (%)", ticks=[5, 10, 20, 30, 45], labelpad=3.5)
+    # Mark nominal 10% reference level across colorbar for immediate visual anchoring
+    cb.ax.axhline(10.0, color=INK, lw=1.25, zorder=10)
+    for t_lbl in cb.ax.get_yticklabels():
+        if t_lbl.get_text().strip() == "10":
+            t_lbl.set_fontweight("bold")
 
     fig.savefig(FIG_DIR / "Fig1_paradox_dissection.pdf")
     sync_manuscript_copy(fig, FIG_DIR / "Fig1_paradox_dissection.pdf", "Fig1_paradox_dissection")

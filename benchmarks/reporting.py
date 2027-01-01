@@ -783,9 +783,13 @@ def main() -> None:
 
     # ---- Suite 7: Final CBC Pre-Submission Controls ----
     df_dep = pd.read_csv(RESULTS_DIR / "four_quadrant_deployment_audit.csv")
-    dep_g = df_dep.groupby(["cohort", "novel_ct", "strategy"], as_index=False)[
-        ["q1_cov_pct", "q1_total_err_pct", "q1_known_err_pct", "q2_known_fpr_pct", "q2_nov_rec_pct", "q2_ppv_pct", "q34_review_pct"]
-    ].mean()
+    dep_num_cols = [
+        "q1_cov_pct", "q1_total_err_pct", "q1_known_err_pct",
+        "q2_known_fpr_pct", "q2_nov_rec_pct", "q2_ppv_pct", "q34_review_pct",
+        "rev_capture_known_err_pct", "rev_capture_missed_nov_pct",
+        "rev_capture_q1_tot_err_pct", "rev_capture_det_nov_q4_pct",
+    ]
+    dep_g = df_dep.groupby(["cohort", "novel_ct", "strategy"], as_index=False)[dep_num_cols].mean()
     for ctag, cname, nct in [
         ("Baron", "Baron_Pancreas", "ductal"),
         ("HcaAtrial", "HCA_Heart_Nuclei", "Atrial_Cardiomyocyte"),
@@ -797,10 +801,16 @@ def main() -> None:
             ("DeffTwo", "DonorSupport_Deff2"),
             ("DeffOneFive", "DonorSupport_Deff1p5"),
             ("Lisi", "Donor_iLISI30_ge2"),
-            ("Vote", "VoteConf_MatchedInner"),
-            ("InvR", "InvRadius_MatchedInner"),
-            ("Rand", "Random_MatchedInner"),
+            ("LisiEq", "Donor_iLISI30_ExactRank2"),
+            ("Vote", "VoteConf_ExactRank2"),
+            ("InvR", "InvRadius_ExactRank2"),
+            ("Rand", "Random_ExactRank2"),
+            ("LisiEqOneFive", "Donor_iLISI30_ExactRank1p5"),
+            ("VoteOneFive", "VoteConf_ExactRank1p5"),
+            ("InvROneFive", "InvRadius_ExactRank1p5"),
+            ("RandOneFive", "Random_ExactRank1p5"),
         ]:
+            sub_raw = df_dep[(df_dep["cohort"] == cname) & (df_dep["novel_ct"] == nct) & (df_dep["strategy"] == sname)]
             sub = dep_g[(dep_g["cohort"] == cname) & (dep_g["novel_ct"] == nct) & (dep_g["strategy"] == sname)]
             if len(sub) > 0:
                 r = sub.iloc[0]
@@ -811,6 +821,14 @@ def main() -> None:
                 macros[f"Dep{ctag}{stag}QTwoRec"] = _fmt(float(r["q2_nov_rec_pct"]))
                 macros[f"Dep{ctag}{stag}QTwoPpv"] = _fmt(float(r["q2_ppv_pct"])) if np.isfinite(r["q2_ppv_pct"]) else "---"
                 macros[f"Dep{ctag}{stag}Rev"] = _fmt(float(r["q34_review_pct"]))
+                macros[f"Dep{ctag}{stag}RevKnErr"] = _fmt(float(r["rev_capture_known_err_pct"])) if np.isfinite(r["rev_capture_known_err_pct"]) else "---"
+                macros[f"Dep{ctag}{stag}RevMissNov"] = _fmt(float(r["rev_capture_missed_nov_pct"])) if np.isfinite(r["rev_capture_missed_nov_pct"]) else "---"
+                macros[f"Dep{ctag}{stag}RevDetNov"] = _fmt(float(r["rev_capture_det_nov_q4_pct"])) if np.isfinite(r["rev_capture_det_nov_q4_pct"]) else "---"
+                n_val = int((sub_raw["q2_n"] > 0).sum())
+                n_tot = int(len(sub_raw))
+                macros[f"Dep{ctag}{stag}QTwoValid"] = f"{n_val}/{n_tot}"
+                q2_den = float(sub_raw["q2_n"].sum())
+                macros[f"Dep{ctag}{stag}QTwoMicroPpv"] = _fmt(100.0 * float(sub_raw["q2_tp"].sum()) / q2_den) if q2_den > 0 else "---"
 
     # Baron per-donor Q1-Q4 deployment breakdown (M1 transparency vs human4)
     dep_b = df_dep[(df_dep["cohort"] == "Baron_Pancreas") & (df_dep["strategy"] == "DonorSupport_Deff2")].set_index("test_donor")
@@ -835,7 +853,7 @@ def main() -> None:
         macros[f"{ctag}RiskInvRFifty"] = _fmt(float(r_ir["risk_50_pct"]))
         macros[f"{ctag}RecInvRFifty"] = _fmt(float(r_ir["rec_50_pct"]))
 
-    # M1: D_eff-distance coupling & support-conditional LODO
+    # M1: D_eff-distance coupling & support-conditional LODO (+ per-donor exceedance & sample sizes)
     df_coup = pd.read_csv(RESULTS_DIR / "deff_distance_coupling.csv", keep_default_na=False)
     for col_n in ["spearman_deff_score_known", "mean_deff_known", "mean_deff_novel", "lodo_fpr_pct", "sup2_fpr_pct", "sup2_gt_lodo"]:
         df_coup[col_n] = pd.to_numeric(df_coup[col_n], errors="coerce")
@@ -858,8 +876,12 @@ def main() -> None:
     macros["CoupAllSupGt"] = str(int(coup_prim["sup2_gt_lodo"].sum()))
 
     df_cond = pd.read_csv(RESULTS_DIR / "support_conditional_lodo.csv", keep_default_na=False)
-    for col_n in ["feasible", "q_marginal", "q_conditional", "marg_sup_fpr_pct", "cond_sup_fpr_pct", "marg_q2_rec_pct", "cond_q2_rec_pct"]:
-        df_cond[col_n] = pd.to_numeric(df_cond[col_n], errors="coerce")
+    for col_n in [
+        "feasible", "n_inner_pass_donors", "n_inner_elig_cells", "n_outer_elig_known",
+        "q_marginal", "q_conditional", "marg_sup_fpr_pct", "cond_sup_fpr_pct", "marg_q2_rec_pct", "cond_q2_rec_pct",
+    ]:
+        if col_n in df_cond.columns:
+            df_cond[col_n] = pd.to_numeric(df_cond[col_n], errors="coerce")
     for ctag, cname, nct in [
         ("Baron", "Baron_Pancreas", "ductal"),
         ("HcaAtrial", "HCA_Heart_Nuclei", "Atrial_Cardiomyocyte"),
@@ -872,12 +894,74 @@ def main() -> None:
             sub_cd = df_cond[(df_cond["cohort"] == cname) & (df_cond["novel_ct"] == nct) & (np.isclose(df_cond["tau_d"], tval))]
             macros[f"Cond{ctag}{ttag}MargFpr"] = _fmt(float(sub_cd["marg_sup_fpr_pct"].mean()))
             if sub_cd["cond_sup_fpr_pct"].notna().any():
-                macros[f"Cond{ctag}{ttag}CondFpr"] = _fmt(float(sub_cd["cond_sup_fpr_pct"].mean()))
+                vals_c = sub_cd["cond_sup_fpr_pct"].dropna()
+                macros[f"Cond{ctag}{ttag}CondFpr"] = _fmt(float(vals_c.mean()))
                 macros[f"Cond{ctag}{ttag}QCond"] = _fmt(float(sub_cd["q_conditional"].mean()), 2)
+                macros[f"Cond{ctag}{ttag}NGtTen"] = f"{int((vals_c > 10.0).sum())}/{len(vals_c)}"
+                macros[f"Cond{ctag}{ttag}Max"] = _fmt(float(vals_c.max()))
+            if "n_inner_pass_donors" in sub_cd.columns:
+                pmin, pmax = int(sub_cd["n_inner_pass_donors"].min()), int(sub_cd["n_inner_pass_donors"].max())
+                macros[f"Cond{ctag}{ttag}InnerPass"] = f"{pmin}" if pmin == pmax else f"{pmin}--{pmax}"
+            if "n_inner_elig_cells" in sub_cd.columns:
+                macros[f"Cond{ctag}{ttag}InnerEligMed"] = f"{int(round(float(sub_cd['n_inner_elig_cells'].median()))):,}"
+            if "n_outer_elig_known" in sub_cd.columns:
+                macros[f"Cond{ctag}{ttag}OuterEligMed"] = f"{int(round(float(sub_cd['n_outer_elig_known'].median()))):,}"
             if sub_cd["marg_q2_rec_pct"].notna().any():
                 macros[f"Cond{ctag}{ttag}MargRec"] = _fmt(float(sub_cd["marg_q2_rec_pct"].mean()))
             if sub_cd["cond_q2_rec_pct"].notna().any():
                 macros[f"Cond{ctag}{ttag}CondRec"] = _fmt(float(sub_cd["cond_q2_rec_pct"].mean()))
+
+    # Major 3: Per-stratum MAE from nominal 10% across Cell LOO vs Nested LODO
+    for stag, cohorts_m in [
+        ("Baron", ["Baron_Pancreas"]),
+        ("Hca", ["HCA_Heart_Nuclei"]),
+        ("LeeH", ["Lee2020_Healthy_PBMC"]),
+        ("LeeM", ["Lee2020_Mild_PBMC"]),
+        ("Kang", ["Kang_PBMC"]),
+        ("Sep", ["Baron_Pancreas", "HCA_Heart_Nuclei", "Lee2020_Healthy_PBMC", "Lee2020_Mild_PBMC"]),
+        ("All", ["Baron_Pancreas", "HCA_Heart_Nuclei", "Lee2020_Healthy_PBMC", "Lee2020_Mild_PBMC", "Kang_PBMC"]),
+    ]:
+        sub_m = cal10[cal10["cohort"].isin(cohorts_m)]
+        macros[f"Disp{stag}CellMae"] = _fmt(float(np.mean(np.abs(sub_m["cell_fpr_pct"] - 10.0))))
+        macros[f"Disp{stag}LodoMae"] = _fmt(float(np.mean(np.abs(sub_m["lodo_fpr_pct"] - 10.0))))
+
+    # Major 2: Strict single-donor end-to-end refit-PCA endpoints
+    df_sref = pd.read_csv(RESULTS_DIR / "single_donor_refit_pca_endpoints.csv")
+    for ptag, pname in [("RefitSplit", "SplitCell_RefitPCA"), ("RefitLoo", "CellLOO_RefitPCA")]:
+        sub_p = df_sref[df_sref["protocol"] == pname]
+        piv_f = sub_p.groupby(["cohort", "test_donor", "tier"])["fpr_known_to_novel_pct"].mean().unstack("tier")
+        piv_q = sub_p.groupby(["cohort", "test_donor", "tier"])["q90"].mean().unstack("tier")
+        for ctag, cname in [
+            ("Baron", "Baron_Pancreas"),
+            ("Hca", "HCA_Heart"),
+            ("LeeH", "Lee2020_Healthy_PBMC"),
+            ("LeeM", "Lee2020_Mild_PBMC"),
+            ("Kang", "Kang_PBMC"),
+        ]:
+            gf = piv_f.loc[cname]
+            gq = piv_q.loc[cname]
+            macros[f"{ptag}{ctag}Low"] = _fmt(float(gf["Low"].mean()))
+            macros[f"{ptag}{ctag}High"] = _fmt(float(gf["High"].mean()))
+            macros[f"{ptag}{ctag}Delta"] = _fmt_signed(float((gf["High"] - gf["Low"]).mean()))
+            macros[f"{ptag}{ctag}QLow"] = _fmt(float(gq["Low"].mean()), 2)
+            macros[f"{ptag}{ctag}QHigh"] = _fmt(float(gq["High"].mean()), 2)
+            macros[f"{ptag}{ctag}Worsen"] = f"{int((gf['High'] > gf['Low']).sum())}/{len(gf)}"
+        sep_f = piv_f.loc[piv_f.index.get_level_values(0).isin(["Baron_Pancreas", "HCA_Heart", "Lee2020_Healthy_PBMC", "Lee2020_Mild_PBMC"])]
+        macros[f"{ptag}SepLow"] = _fmt(float(sep_f["Low"].mean()))
+        macros[f"{ptag}SepHigh"] = _fmt(float(sep_f["High"].mean()))
+        macros[f"{ptag}SepDelta"] = _fmt_signed(float((sep_f["High"] - sep_f["Low"]).mean()))
+        macros[f"{ptag}SepWorsen"] = f"{int((sep_f['High'] > sep_f['Low']).sum())}/{len(sep_f)}"
+
+    # Minor 1: Baron acinar held-out LODO reference breakdown
+    df_bac = pd.read_csv(RESULTS_DIR / "baron_acinar_lodo_breakdown.csv").set_index("held_out_donor")
+    macros["BaronAcinarHThreeRefN"] = str(int(df_bac.loc["human3", "ref_acinar_total"]))
+    macros["BaronAcinarHThreeRefTopN"] = str(int(df_bac.loc["human3", "ref_top_n"]))
+    macros["BaronAcinarHThreeRefTopPct"] = _fmt(float(df_bac.loc["human3", "ref_top_share_pct"]))
+    macros["BaronAcinarHThreeDeff"] = _fmt(float(df_bac.loc["human3", "query_mean_deff"]), 2)
+    macros["BaronAcinarHThreeLtTwo"] = _fmt(float(df_bac.loc["human3", "query_pct_below_2"]))
+    macros["BaronAcinarHOneRefTopPct"] = _fmt(float(df_bac.loc["human1", "ref_top_share_pct"]))
+    macros["BaronAcinarHOneDeff"] = _fmt(float(df_bac.loc["human1", "query_mean_deff"]), 2)
+    macros["BaronAcinarHOneLtTwo"] = _fmt(float(df_bac.loc["human1", "query_pct_below_2"]))
 
     df_covs = pd.read_csv(RESULTS_DIR / "covid_rigorous_sensitivity.csv")
     covs_4d = df_covs[df_covs["ref_fold"] == "4D_FullHealthy"]
@@ -921,14 +1005,43 @@ def main() -> None:
     macros["CovSevOtherUmi"] = f"{int(round(float(comp_idx.loc['Severe_Other', 'umi_median']))):,}"
     macros["CovSevAllPltPct"] = _fmt(float(comp_idx.loc["Severe_All", "pct_ppbp_pf4_pos"]))
     macros["CovHlthAllPltPct"] = _fmt(float(comp_idx.loc["Healthy_All", "pct_ppbp_pf4_pos"]))
-    for atag, aname in [("Def", "PlateletFiltered_Default_PCA"), ("Excl", "PlateletFiltered_Excluded_PCA")]:
+    for atag, aname, aname3 in [
+        ("Def", "PlateletFiltered_Default_PCA", "PlateletFiltered_Matched3D_Default_PCA"),
+        ("Excl", "PlateletFiltered_Excluded_PCA", "PlateletFiltered_Matched3D_Excluded_PCA"),
+    ]:
         sub_p = df_plt[df_plt["analysis"] == aname]
         ph = sub_p[sub_p["group"].str.startswith("Healthy_LODO_")]["flag_rate_pct"]
-        ps = sub_p[sub_p["group"].str.startswith("Severe_Clean_")]["flag_rate_pct"]
+        ps_df = sub_p[sub_p["group"].str.startswith("Severe_Clean_")].set_index("group")
+        ps = ps_df["flag_rate_pct"]
+        ps_no9 = ps_df.loc[[g for g in ps_df.index if not g.endswith("SW119")], "flag_rate_pct"]
         macros[f"CovPltFilt{atag}HlthMean"] = _fmt(float(ph.mean()))
+        macros[f"CovPltFilt{atag}HlthMed"] = _fmt(float(ph.median()))
+        macros[f"CovPltFilt{atag}HlthMin"] = _fmt(float(ph.min()))
+        macros[f"CovPltFilt{atag}HlthMax"] = _fmt(float(ph.max()))
         macros[f"CovPltFilt{atag}SevMean"] = _fmt(float(ps.mean()))
+        macros[f"CovPltFilt{atag}SevMed"] = _fmt(float(ps.median()))
+        macros[f"CovPltFilt{atag}SevNoNineMean"] = _fmt(float(ps_no9.mean()))
         macros[f"CovPltFilt{atag}SevMin"] = _fmt(float(ps.min()))
         macros[f"CovPltFilt{atag}SevMax"] = _fmt(float(ps.max()))
+        for ptag, pid in [("OneOhThree", "SW103"), ("OneOneSeven", "SW117"), ("OneOneEight", "SW118"), ("OneOneNine", "SW119")]:
+            macros[f"CovPltFilt{atag}{ptag}"] = _fmt(float(ps_df.loc[f"Severe_Clean_{pid}", "flag_rate_pct"]))
+
+        sub_p3 = df_plt[df_plt["analysis"] == aname3]
+        if len(sub_p3) > 0:
+            ph3 = sub_p3[sub_p3["group"].str.startswith("Healthy_LODO_")].copy()
+            ph3["hd"] = ph3["group"].str.replace("Healthy_LODO_", "", regex=False)
+            h_map = ph3.set_index("hd")["flag_rate_pct"].to_dict()
+            ps3 = sub_p3[sub_p3["group"].str.startswith("Severe_Fold_")].copy()
+            parts = ps3["group"].str.split("_")
+            ps3["hd"] = parts.str[2]
+            ps3["pat"] = parts.str[3]
+            pat_means = ps3.groupby("pat")["flag_rate_pct"].mean()
+            macros[f"CovPltFiltThreeD{atag}HlthMean"] = _fmt(float(ph3["flag_rate_pct"].mean()))
+            macros[f"CovPltFiltThreeD{atag}SevMean"] = _fmt(float(pat_means.mean()))
+            macros[f"CovPltFiltThreeD{atag}SevMed"] = _fmt(float(pat_means.median()))
+            macros[f"CovPltFiltThreeD{atag}SevNoNineMean"] = _fmt(float(pat_means.drop("SW119").mean()))
+            n_gt = int(sum(float(r["flag_rate_pct"]) > float(h_map[r["hd"]]) for _, r in ps3.iterrows()))
+            macros[f"CovPltFiltThreeD{atag}FoldPairsGt"] = f"{n_gt}/{len(ps3)}"
 
     df_spe = pd.read_csv(RESULTS_DIR / "donor_split_empirical_check.csv")
     spe_g = df_spe.groupby(["cohort", "method"], as_index=False)[["fpr_pct", "novel_rec_pct"]].mean()

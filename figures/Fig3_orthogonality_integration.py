@@ -48,11 +48,11 @@ def main() -> None:
     df_rc = pd.read_csv(RESULTS_DIR / "risk_coverage_orthogonality.csv")
     rc15 = df_rc[(df_rc["k"] == 15) & (df_rc["embedding"] == "Unintegrated_PCA")]
 
-    fig = plt.figure(figsize=(CBC_FULL_IN, 3.30))
+    fig = plt.figure(figsize=(CBC_FULL_IN, 3.45))
     gs = gridspec.GridSpec(
         1, 2, figure=fig,
         width_ratios=[1.0, 1.0], wspace=0.25,
-        left=0.088, right=0.985, top=0.790, bottom=0.175,
+        left=0.088, right=0.985, top=0.790, bottom=0.215,
     )
 
     benchmarks = [
@@ -97,10 +97,20 @@ def main() -> None:
         ax_a.bar(xpos, rec_rel, width=w_top, color=col, edgecolor=INK, linewidth=0.55, label=lbl, zorder=3)
         ax_b.bar(xpos, risk_rel, width=w_top, color=col, edgecolor=INK, linewidth=0.55, label=lbl, zorder=3)
 
-    for ax in (ax_a, ax_b):
-        ax.set_xticks(x_top)
-        ax.set_xticklabels([b[2] for b in benchmarks], fontsize=FS_TICK)
-        ax.set_xlim(-0.52, 3.55)
+    full_risk_labels = []
+    for cname, nct, base_lbl in benchmarks:
+        sub = rc15[(rc15["cohort"] == cname) & (rc15["novel_ct"] == nct)]
+        agg = _donor_mean(sub, ["strategy", "coverage_pct"], ["sel_label_risk_pct"])
+        k100 = float(agg[(agg["strategy"] == "D_eff") & (agg["coverage_pct"] == 100)]["sel_label_risk_pct"].iloc[0])
+        full_risk_labels.append(f"{base_lbl}\n({k100:.1f}%)")
+
+    ax_a.set_xticks(x_top)
+    ax_a.set_xticklabels([b[2] for b in benchmarks], fontsize=FS_TICK)
+    ax_a.set_xlim(-0.52, 3.55)
+
+    ax_b.set_xticks(x_top)
+    ax_b.set_xticklabels(full_risk_labels, fontsize=FS_TICK)
+    ax_b.set_xlim(-0.52, 3.55)
 
     ax_a.set_ylim(0, 112)
     ax_a.set_yticks([0, 25, 50, 75, 100])

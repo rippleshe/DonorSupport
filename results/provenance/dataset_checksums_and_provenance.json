@@ -1,0 +1,102 @@
+{
+  "datasets": [
+    {
+      "dataset": "Baron_Pancreas",
+      "filename": "baron_human1.csv.gz",
+      "bytes": 5670823,
+      "sha256": "6fdee6c7f0c2c3098f851c761d7fafa4f9a359af200703258f7fda255ddd3e69",
+      "n_rows": 1937,
+      "matrix_scale": "raw_integer_UMI_counts",
+      "upstream_source": "GEO: GSE84133 (GSM2230757_human1_umifm_counts.csv.gz)"
+    },
+    {
+      "dataset": "Baron_Pancreas",
+      "filename": "baron_human2.csv.gz",
+      "bytes": 4960352,
+      "sha256": "376bbea51a35096b56e3e30b36e33b8a43ead9abcf5c5c87b4fcbfd04e76d5d7",
+      "n_rows": 1724,
+      "matrix_scale": "raw_integer_UMI_counts",
+      "upstream_source": "GEO: GSE84133 (GSM2230758_human2_umifm_counts.csv.gz)"
+    },
+    {
+      "dataset": "Baron_Pancreas",
+      "filename": "baron_human3.csv.gz",
+      "bytes": 9767500,
+      "sha256": "187c77c0914043e2d56253a634b8cad5194ef87a64109e4f824df303ff5c215f",
+      "n_rows": 3605,
+      "matrix_scale": "raw_integer_UMI_counts",
+      "upstream_source": "GEO: GSE84133 (GSM2230759_human3_umifm_counts.csv.gz)"
+    },
+    {
+      "dataset": "Baron_Pancreas",
+      "filename": "baron_human4.csv.gz",
+      "bytes": 4253067,
+      "sha256": "fd54cc3d83e213ac473632b2b938f608d48378c48fb1e0d0f7919cf2efa41e86",
+      "n_rows": 1303,
+      "matrix_scale": "raw_integer_UMI_counts",
+      "upstream_source": "GEO: GSE84133 (GSM2230760_human4_umifm_counts.csv.gz)"
+    },
+    {
+      "dataset": "HCA_Heart_20k",
+      "filename": "hca_heart_20k.h5ad",
+      "bytes": 65713707,
+      "sha256": "4a54acfa72faf108473f8c2705894eea2194b45a2b5e21b7630bdd32eaf1e808",
+      "shape": [
+        20000,
+        26662
+      ],
+      "n_included_full": 18641,
+      "n_included_nuclei": 13733,
+      "matrix_scale": "raw_integer_UMI_counts (CSR float32)",
+      "upstream_source": "scvi-tools `scvi.data.heart_cell_atlas_subsampled()` 20,000-cell stratified archive derived from Litvinukova et al., Nature 2020 (Human Cell Atlas Heart Portal; 486,134 cells)",
+      "barcode_manifest": "results/provenance/hca_heart_20k_barcodes.csv.gz"
+    },
+    {
+      "dataset": "Lee2020_PBMC",
+      "filename": "lee2020_covid_pbmc.h5ad",
+      "bytes": 54996562,
+      "sha256": "8e26210229a94e1442173005a9ede2105b5fc98d78f7cc6a8fe0e9e02fa47061",
+      "shape": [
+        62245,
+        4501
+      ],
+      "n_donors_total": 20,
+      "n_donors_included": 12,
+      "n_donors_excluded": 8,
+      "matrix_scale": "pre-normalized natural log1p(CP10K) across 4,501 Seurat HVGs pre-selected on full 20-donor study",
+      "obs_qc_columns": [
+        "n_counts",
+        "n_genes",
+        "mt_frac"
+      ],
+      "upstream_source": "GEO: GSE149689 (Lee et al., Science Immunology 2020; 20-sample integrated Seurat HVG export)",
+      "donor_manifest": "results/provenance/lee2020_all20_donors_manifest.csv"
+    },
+    {
+      "dataset": "Kang_PBMC",
+      "filename": "kang_pbmc.h5ad",
+      "bytes": 23533440,
+      "sha256": "2b123716d31f9bd96685034cb72b167acf8376986baacca13cdc0f3c3e82aad8",
+      "meta_filename": "kang_meta.tsv.gz",
+      "meta_bytes": 756342,
+      "meta_sha256": "1d57e72e92ca8695250e88cc0f1c3fa8c0be1175d974f8b427c58f1274dc6c09",
+      "shape_all_conditions": [
+        16893,
+        6998
+      ],
+      "n_control_cells": 8007,
+      "control_barcode_suffix_counts": {
+        "1": 8007
+      },
+      "control_demuxlet_multiplets_counts": {
+        "singlet": 6373,
+        "doublet": 1474,
+        "ambs": 160
+      },
+      "matrix_scale": "pre-normalized natural log1p expression across 6,998 genes (control subset only)",
+      "upstream_source": "GEO: GSE96583 (Kang et al., Nature Biotechnology 2018; batch-2 unstimulated control 10x channel GSM2560248, stim=='ctrl', aligned with GSM2560248_barcodes / Demuxlet ind metadata)",
+      "barcode_manifest": "results/provenance/kang_ctrl_barcodes_and_lanes.csv.gz",
+      "donor_lane_summary": "results/provenance/kang_ctrl_donor_lane_summary.csv"
+    }
+  ]
+}

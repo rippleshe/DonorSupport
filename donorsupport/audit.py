@@ -2,9 +2,10 @@
 
 Computes for every query cell x:
   - Normalized Gaussian local kernel weights w_i(x) over the k_bw nearest reference neighbors
-    (closed-form scale-invariant adaptive bandwidth sigma(x) = median neighbor distance,
-    avoiding iterative per-cell perplexity binary search used by atlas-internal LISI / iLISI
-    [Korsunsky et al., Nature Methods 2019] and directly supporting reference-to-query projection).
+    (closed-form adaptive bandwidth sigma(x) = median neighbor distance, scale-invariant above
+    the 1e-12 numerical zero-distance floor; avoids iterative per-cell perplexity binary search
+    used by atlas-internal LISI / iLISI [Korsunsky et al., Nature Methods 2019] and directly
+    supports reference-to-query projection).
   - Donor-blind Kish effective cell count: N_Kish(x) = (sum_i w_i(x)^2)^{-1} in [1, k_bw].
   - Local effective donor support (Hill-2 / inverse Simpson index):
     D_eff(x) = (sum_d W_d(x)^2)^{-1} in [1, D], where W_d(x) = sum_{i: d_i = d} w_i(x).
@@ -37,7 +38,8 @@ def compute_donor_support(
     """Compute vectorized local effective donor support D_eff(x) and donor-blind N_Kish(x).
 
     Uses adaptive local median bandwidth sigma(x) with fallback to max(dists) and numerical floor 1e-12
-    when median(dists) <= 1e-12, ensuring exact scale invariance under positive coordinate rescaling.
+    when median(dists) <= 1e-12, preserving scale invariance under positive coordinate rescaling whenever
+    both original and rescaled median distances remain above the 1e-12 numerical floor.
     """
     Zr = np.ascontiguousarray(Z_ref, dtype=np.float64)
     Zq = np.ascontiguousarray(Z_query, dtype=np.float64)
@@ -62,7 +64,7 @@ def compute_donor_support(
         dists = dists[:, 1:]
         idxs = idxs[:, 1:]
 
-    # Adaptive local median bandwidth (exact scale invariance under global coordinate rescaling)
+    # Adaptive local median bandwidth (scale-invariant whenever median distance > 1e-12 floor)
     bw = np.median(dists, axis=1, keepdims=True)
     bw = np.where(bw > 1e-12, bw, np.maximum(np.max(dists, axis=1, keepdims=True), 1e-12))
     w = np.exp(-0.5 * (dists / bw) ** 2)

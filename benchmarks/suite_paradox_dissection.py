@@ -282,7 +282,136 @@ def build_baron_beta_2d_contour_cache(baron: MultiDonorCohort, out_path: Path) -
     )
 
 
+def _single_donor_refit_fold_worker(args: tuple) -> list[dict]:
+    """Strict end-to-end single-donor refit-PCA endpoints (ZERO other-donor PCA basis borrowing).
+
+    For each held-out test donor and each eligible reference donor `sd`:
+      1. `SplitCell_RefitPCA`: sample disjoint `N_ref` and `N_cal` cells exclusively from `sd`,
+         fit HVG selection, standardization, and 30D PCA ONLY on those `N_ref` cells, project
+         both `N_cal` calibration cells and held-out `test_donor` known cells out-of-sample,
+         and evaluate the exact finite-sample conformal quantile on `s_cal`.
+      2. `CellLOO_RefitPCA`: sample `N_ref` cells exclusively from `sd`, refit HVG + scaling +
+         30D PCA ONLY on those `N_ref` cells, calibrate leave-one-cell-out on `Z_ref`, and
+         evaluate out-of-sample test FPR on `test_donor` known cells.
+    """
+    (
+        cohort_name, test_d, X_tr, d_tr, X_te_known,
+        split_specs, loo_specs, n_repeats, alpha, seed,
+    ) = args
+    os.environ["OMP_NUM_THREADS"] = "1"
+    rng = np.random.default_rng(seed)
+    rows: list[dict] = []
+    uniq_tr = sorted(np.unique(d_tr).tolist())
+
+    # (1) Split-Cell out-of-sample conformal calibration on strictly single-donor refit PCA
+    max_split_req = max(nr + nc for nr, nc in split_specs)
+    elig_split = [d for d in uniq_tr if int(np.sum(d_tr == d)) >= max_split_req]
+    for tier_lbl, (n_ref, n_cal) in zip(["Low", "High"], split_specs):
+        for sd in elig_split:
+            pool = np.where(d_tr == sd)[0]
+            for rep in range(n_repeats):
+                perm = rng.permutation(pool)
+                idx_ref = perm[:n_ref]
+                idx_cal = perm[n_ref : n_ref + n_cal]
+                emb = UnintegratedPCAEmbedder(n_hvg=1500, n_pcs=30, standardize=True, seed=42)
+                Z_ref = emb.fit_transform(X_tr[idx_ref])
+                Z_cal = emb.transform(X_tr[idx_cal])
+                Z_te = emb.transform(X_te_known)
+                det = make_detector("euclidean_knn", k=15).fit(Z_ref)
+                s_cal = det.score(Z_cal, exclude_self=False)
+                s_te = det.score(Z_te, exclude_self=False)
+                q_thr = conformal_upper_quantile(s_cal, alpha)
+                if not np.isfinite(q_thr):
+                    q_thr = float(np.max(s_cal))
+                fpr = float(np.mean(s_te > q_thr) * 100.0)
+                rows.append({
+                    "cohort": cohort_name,
+                    "protocol": "SplitCell_RefitPCA",
+                    "test_donor": test_d,
+                    "ref_donor": sd,
+                    "tier": tier_lbl,
+                    "N_ref": int(n_ref),
+                    "N_cal": int(n_cal),
+                    "rep": int(rep),
+                    "q90": float(q_thr),
+                    "fpr_known_to_novel_pct": fpr,
+                })
+
+    # (2) Cell-LOO calibration on strictly single-donor refit PCA (exact Fig. 1d endpoint budgets)
+    max_loo_req = max(loo_specs)
+    elig_loo = [d for d in uniq_tr if int(np.sum(d_tr == d)) >= max_loo_req]
+    for tier_lbl, n_ref in zip(["Low", "High"], loo_specs):
+        for sd in elig_loo:
+            pool = np.where(d_tr == sd)[0]
+            for rep in range(n_repeats):
+                idx_ref = rng.choice(pool, size=n_ref, replace=False)
+                emb = UnintegratedPCAEmbedder(n_hvg=1500, n_pcs=30, standardize=True, seed=42)
+                Z_ref = emb.fit_transform(X_tr[idx_ref])
+                Z_te = emb.transform(X_te_known)
+                cal = CellLevelCalibrator("euclidean_knn", k=15, alpha=alpha).fit(Z_ref)
+                _, fl_te = cal.score_and_flag(Z_te)
+                fpr = float(np.mean(fl_te) * 100.0)
+                rows.append({
+                    "cohort": cohort_name,
+                    "protocol": "CellLOO_RefitPCA",
+                    "test_donor": test_d,
+                    "ref_donor": sd,
+                    "tier": tier_lbl,
+                    "N_ref": int(n_ref),
+                    "N_cal": 0,
+                    "rep": int(rep),
+                    "q90": float(cal.threshold_),
+                    "fpr_known_to_novel_pct": fpr,
+                })
+    return rows
+
+
+def run_single_donor_refit_endpoints(
+    cohort_specs: list[tuple[MultiDonorCohort, str | None, list[tuple[int, int]], list[int]]],
+    n_repeats: int = 5,
+    alpha: float = 0.10,
+    seed: int = 303,
+) -> pd.DataFrame:
+    t0 = time.perf_counter()
+    jobs = []
+    idx_job = 0
+    for coh, nct, split_specs, loo_specs in cohort_specs:
+        cname = "HCA_Heart" if coh.name == "HCA_Heart_Nuclei" else coh.name
+        for test_d, tr_m, te_m in iter_lodo_folds(coh, novel_cell_type=nct):
+            y_te = coh.cell_types[te_m]
+            is_known = np.ones(y_te.size, dtype=bool) if nct is None else (y_te != nct)
+            jobs.append((
+                cname, test_d,
+                coh.X_log[tr_m], coh.donors[tr_m],
+                coh.X_log[te_m][is_known],
+                split_specs, loo_specs, n_repeats, alpha, seed + idx_job * 31,
+            ))
+            idx_job += 1
+
+    n_workers = optimal_cpu_workers(len(jobs), per_worker_mb=320, max_cap=10)
+    rows: list[dict] = []
+    with ProcessPoolExecutor(max_workers=n_workers) as pool:
+        for res in pool.map(_single_donor_refit_fold_worker, jobs):
+            rows.extend(res)
+    df = pd.DataFrame(rows)
+    df.to_csv(RESULTS_DIR / "single_donor_refit_pca_endpoints.csv", index=False)
+    print(f"[suite1] Strict single-donor refit-PCA endpoints ({len(df)} rows) done in {time.perf_counter() - t0:.1f}s", flush=True)
+    return df
+
+
 def main() -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--only",
+        type=str,
+        default="all",
+        help="Comma-separated subset: fixed_scaling,single_donor_refit (or all)",
+    )
+    args = parser.parse_args()
+    sel = set(x.strip() for x in args.only.split(",")) if args.only != "all" else {"fixed_scaling", "single_donor_refit"}
+
     t0 = time.perf_counter()
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -292,67 +421,84 @@ def main() -> None:
     lee_m = load_lee2020_pbmc(condition="COVID-19", severity_contains="mild", min_cells_per_donor=1000)
     kang = load_kang_pbmc(control_only=True)
 
-    build_baron_beta_2d_contour_cache(baron, RESULTS_DIR / "viz_baron_beta_contours.npz")
+    if "fixed_scaling" in sel:
+        build_baron_beta_2d_contour_cache(baron, RESULTS_DIR / "viz_baron_beta_contours.npz")
 
-    print("[suite1] Precomputing leakage-free p=30 LODO PCA embeddings across 34 cleanly stratified donors (5 cohorts)...", flush=True)
-    folds_baron = _precompute_lodo_embeddings(baron, novel_ct="ductal")
-    folds_hca = _precompute_lodo_embeddings(hca, novel_ct="Atrial_Cardiomyocyte")
-    folds_lee_h = _precompute_lodo_embeddings(lee_h, novel_ct=None)
-    folds_lee_m = _precompute_lodo_embeddings(lee_m, novel_ct=None)
-    folds_kang = _precompute_lodo_embeddings(kang, novel_ct="B")
+        print("[suite1] Precomputing leakage-free p=30 LODO PCA embeddings across 34 cleanly stratified donors (5 cohorts)...", flush=True)
+        folds_baron = _precompute_lodo_embeddings(baron, novel_ct="ductal")
+        folds_hca = _precompute_lodo_embeddings(hca, novel_ct="Atrial_Cardiomyocyte")
+        folds_lee_h = _precompute_lodo_embeddings(lee_h, novel_ct=None)
+        folds_lee_m = _precompute_lodo_embeddings(lee_m, novel_ct=None)
+        folds_kang = _precompute_lodo_embeddings(kang, novel_ct="B")
 
-    scale_rows: list[dict] = []
-    scale_rows += run_scaling_and_detectors("Baron_Pancreas", folds_baron, d_levels=[1, 3], n_levels=[200, 500, 1000], n_repeats=5)
-    scale_rows += run_scaling_and_detectors("HCA_Heart", folds_hca, d_levels=[1, 3, 6, 12], n_levels=[150, 300, 450], n_repeats=5)
-    scale_rows += run_scaling_and_detectors(
-        "Lee2020_Healthy_PBMC", folds_lee_h, d_levels=[1, 3], n_levels=[200, 500, 1000],
-        detectors=("euclidean_knn", "cosine_knn"), n_repeats=5,
-    )
-    scale_rows += run_scaling_and_detectors(
-        "Lee2020_Mild_PBMC", folds_lee_m, d_levels=[1, 3], n_levels=[200, 500, 1000],
-        detectors=("euclidean_knn", "cosine_knn"), n_repeats=5,
-    )
-    scale_rows += run_scaling_and_detectors("Kang_PBMC", folds_kang, d_levels=[1, 3, 6], n_levels=[150, 300, 450], n_repeats=5)
-    df_scale = pd.DataFrame(scale_rows)
-    df_scale.to_csv(RESULTS_DIR / "paradox_scaling_and_detectors.csv", index=False)
+        scale_rows: list[dict] = []
+        scale_rows += run_scaling_and_detectors("Baron_Pancreas", folds_baron, d_levels=[1, 3], n_levels=[200, 500, 1000], n_repeats=5)
+        scale_rows += run_scaling_and_detectors("HCA_Heart", folds_hca, d_levels=[1, 3, 6, 12], n_levels=[150, 300, 450], n_repeats=5)
+        scale_rows += run_scaling_and_detectors(
+            "Lee2020_Healthy_PBMC", folds_lee_h, d_levels=[1, 3], n_levels=[200, 500, 1000],
+            detectors=("euclidean_knn", "cosine_knn"), n_repeats=5,
+        )
+        scale_rows += run_scaling_and_detectors(
+            "Lee2020_Mild_PBMC", folds_lee_m, d_levels=[1, 3], n_levels=[200, 500, 1000],
+            detectors=("euclidean_knn", "cosine_knn"), n_repeats=5,
+        )
+        scale_rows += run_scaling_and_detectors("Kang_PBMC", folds_kang, d_levels=[1, 3, 6], n_levels=[150, 300, 450], n_repeats=5)
+        df_scale = pd.DataFrame(scale_rows)
+        df_scale.to_csv(RESULTS_DIR / "paradox_scaling_and_detectors.csv", index=False)
 
-    dissect_rows: list[dict] = []
-    dissect_rows += run_two_arm_dissection(
-        "Baron_Pancreas", folds_baron,
-        arm_a_specs=[(100, 300), (300, 300), (600, 300)],
-        arm_b_specs=[(500, 50), (500, 200), (500, 400)],
-    )
-    dissect_rows += run_two_arm_dissection(
-        "HCA_Heart", folds_hca,
-        arm_a_specs=[(100, 150), (200, 150), (320, 150)],
-        arm_b_specs=[(250, 50), (250, 125), (250, 200)],
-    )
-    dissect_rows += run_two_arm_dissection(
-        "Lee2020_Healthy_PBMC", folds_lee_h,
-        arm_a_specs=[(100, 300), (300, 300), (600, 300)],
-        arm_b_specs=[(500, 50), (500, 200), (500, 400)],
-    )
-    dissect_rows += run_two_arm_dissection(
-        "Lee2020_Mild_PBMC", folds_lee_m,
-        arm_a_specs=[(100, 300), (300, 300), (600, 300)],
-        arm_b_specs=[(500, 50), (500, 200), (500, 400)],
-    )
-    dissect_rows += run_two_arm_dissection(
-        "Kang_PBMC", folds_kang,
-        arm_a_specs=[(100, 150), (200, 150), (350, 150)],
-        arm_b_specs=[(250, 50), (250, 125), (250, 200)],
-    )
-    df_dis = pd.DataFrame(dissect_rows)
-    df_dis.to_csv(RESULTS_DIR / "two_arm_dissection.csv", index=False)
+        dissect_rows: list[dict] = []
+        dissect_rows += run_two_arm_dissection(
+            "Baron_Pancreas", folds_baron,
+            arm_a_specs=[(100, 300), (300, 300), (600, 300)],
+            arm_b_specs=[(500, 50), (500, 200), (500, 400)],
+        )
+        dissect_rows += run_two_arm_dissection(
+            "HCA_Heart", folds_hca,
+            arm_a_specs=[(100, 150), (200, 150), (320, 150)],
+            arm_b_specs=[(250, 50), (250, 125), (250, 200)],
+        )
+        dissect_rows += run_two_arm_dissection(
+            "Lee2020_Healthy_PBMC", folds_lee_h,
+            arm_a_specs=[(100, 300), (300, 300), (600, 300)],
+            arm_b_specs=[(500, 50), (500, 200), (500, 400)],
+        )
+        dissect_rows += run_two_arm_dissection(
+            "Lee2020_Mild_PBMC", folds_lee_m,
+            arm_a_specs=[(100, 300), (300, 300), (600, 300)],
+            arm_b_specs=[(500, 50), (500, 200), (500, 400)],
+        )
+        dissect_rows += run_two_arm_dissection(
+            "Kang_PBMC", folds_kang,
+            arm_a_specs=[(100, 150), (200, 150), (350, 150)],
+            arm_b_specs=[(250, 50), (250, 125), (250, 200)],
+        )
+        df_dis = pd.DataFrame(dissect_rows)
+        df_dis.to_csv(RESULTS_DIR / "two_arm_dissection.csv", index=False)
 
-    print("\n=== Suite 1 Summary: Euclidean kNN Strict Without-Replacement Scaling (Locked Elig) ===")
-    euc = df_scale[df_scale["detector"] == "euclidean_knn"]
-    per_d = euc.groupby(["cohort", "D_ref", "N_ref", "test_donor"])[["fpr_known_to_novel_pct", "q90", "auroc_pct"]].mean().reset_index()
-    print(per_d.groupby(["cohort", "D_ref", "N_ref"])[["fpr_known_to_novel_pct", "q90"]].mean().round(2))
+        print("\n=== Suite 1 Summary: Euclidean kNN Strict Without-Replacement Scaling (Locked Elig) ===")
+        euc = df_scale[df_scale["detector"] == "euclidean_knn"]
+        per_d = euc.groupby(["cohort", "D_ref", "N_ref", "test_donor"])[["fpr_known_to_novel_pct", "q90", "auroc_pct"]].mean().reset_index()
+        print(per_d.groupby(["cohort", "D_ref", "N_ref"])[["fpr_known_to_novel_pct", "q90"]].mean().round(2))
 
-    print("\n=== Suite 1 Summary: Two-Arm Causal Dissection (D=1, Locked Elig) ===")
-    dis_d = df_dis.groupby(["cohort", "arm", "n_ref", "n_cal", "test_donor"])[["fpr_known_to_novel_pct", "q90"]].mean().reset_index()
-    print(dis_d.groupby(["cohort", "arm", "n_ref", "n_cal"])[["fpr_known_to_novel_pct", "q90"]].mean().round(2))
+        print("\n=== Suite 1 Summary: Two-Arm Density vs. Calibration Dissection (D=1, Locked Elig) ===")
+        dis_d = df_dis.groupby(["cohort", "arm", "n_ref", "n_cal", "test_donor"])[["fpr_known_to_novel_pct", "q90"]].mean().reset_index()
+        print(dis_d.groupby(["cohort", "arm", "n_ref", "n_cal"])[["fpr_known_to_novel_pct", "q90"]].mean().round(2))
+
+    if "single_donor_refit" in sel:
+        df_refit = run_single_donor_refit_endpoints([
+            (baron, "ductal", [(200, 200), (800, 200)], [200, 1000]),
+            (hca, "Atrial_Cardiomyocyte", [(150, 150), (320, 150)], [150, 450]),
+            (lee_h, None, [(200, 300), (1000, 300)], [200, 1000]),
+            (lee_m, None, [(200, 300), (1000, 300)], [200, 1000]),
+            (kang, "B", [(150, 150), (350, 150)], [150, 450]),
+        ])
+        per_d_r = (
+            df_refit.groupby(["protocol", "cohort", "tier", "test_donor"], as_index=False)[["fpr_known_to_novel_pct", "q90"]]
+            .mean()
+        )
+        print("\n=== Strict Single-Donor End-to-End Refit-PCA Endpoints ===")
+        print(per_d_r.groupby(["protocol", "cohort", "tier"])[["fpr_known_to_novel_pct", "q90"]].mean().round(2))
+
     print(f"\n[DONE] Suite 1 saved in {time.perf_counter() - t0:.1f}s", flush=True)
 
 

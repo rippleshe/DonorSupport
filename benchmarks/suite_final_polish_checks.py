@@ -190,6 +190,7 @@ def _quad_metrics(
     q2 = is_supported & is_anom
     q3 = (~is_supported) & (~is_anom)
     q4 = (~is_supported) & is_anom
+    rev = q3 | q4
 
     q1_n = int(q1.sum())
     q1_known = q1 & is_known
@@ -201,19 +202,53 @@ def _quad_metrics(
     q2_tp = int(np.sum(q2 & is_nov))
     q2_fp = int(np.sum(q2 & is_known))
 
+    # Review-queue yield diagnostics (evaluating what Q3+Q4 actually captures using held-out labels)
+    base_known_err = is_known & (~is_anom) & (pred_labels != true_labels)
+    n_base_kerr = int(base_known_err.sum())
+    n_rev_kerr = int(np.sum(base_known_err & rev))
+    base_missed_nov = is_nov & (~is_anom)
+    n_base_mnov = int(base_missed_nov.sum())
+    n_rev_mnov = int(np.sum(base_missed_nov & q3))
+    base_det_nov = is_nov & is_anom
+    n_base_dnov = int(base_det_nov.sum())
+    n_rev_dnov = int(np.sum(base_det_nov & q4))
+    n_base_tot_err = n_base_kerr + n_base_mnov
+    n_rev_tot_err = n_rev_kerr + n_rev_mnov
+
     return {
         "q1_cov_pct": float(q1_n / m_all * 100.0),
         "q1_total_err_pct": float(q1_total_err / q1_n * 100.0) if q1_n > 0 else float("nan"),
         "q1_known_err_pct": float(q1_known_err / int(q1_known.sum()) * 100.0) if np.any(q1_known) else float("nan"),
         "q1_nov_leak_pct": float(int(q1_nov.sum()) / q1_n * 100.0) if q1_n > 0 else float("nan"),
+        "q2_n": float(q2_n),
+        "q2_tp": float(q2_tp),
+        "q2_fp": float(q2_fp),
         "q2_known_fpr_pct": float(q2_fp / n_known * 100.0),
         "q2_nov_rec_pct": float(q2_tp / n_nov * 100.0),
         "q2_ppv_pct": float(q2_tp / q2_n * 100.0) if q2_n > 0 else float("nan"),
         "q3_burden_pct": float(int(q3.sum()) / m_all * 100.0),
         "q4_burden_pct": float(int(q4.sum()) / m_all * 100.0),
-        "q34_review_pct": float(int((q3 | q4).sum()) / m_all * 100.0),
+        "q34_review_pct": float(int(rev.sum()) / m_all * 100.0),
         "q24_total_nov_rec_pct": float(int(np.sum((q2 | q4) & is_nov)) / n_nov * 100.0),
+        "rev_capture_known_err_pct": float(n_rev_kerr / n_base_kerr * 100.0) if n_base_kerr > 0 else float("nan"),
+        "rev_capture_missed_nov_pct": float(n_rev_mnov / n_base_mnov * 100.0) if n_base_mnov > 0 else float("nan"),
+        "rev_capture_q1_tot_err_pct": float(n_rev_tot_err / n_base_tot_err * 100.0) if n_base_tot_err > 0 else float("nan"),
+        "rev_capture_det_nov_q4_pct": float(n_rev_dnov / n_base_dnov * 100.0) if n_base_dnov > 0 else float("nan"),
     }
+
+
+def _exact_rank_support_mask(scores: np.ndarray, n_review: int, rng: np.random.Generator) -> np.ndarray:
+    """Route the exact lowest `n_review` unlabeled query cells to review (deterministic tie-break)."""
+    m = scores.size
+    mask = np.ones(m, dtype=bool)
+    if n_review <= 0:
+        return mask
+    if n_review >= m:
+        return np.zeros(m, dtype=bool)
+    jitter = rng.uniform(-1e-11, 1e-11, size=m)
+    order = np.argsort(scores + jitter, kind="mergesort")
+    mask[order[:n_review]] = False
+    return mask
 
 
 def _deploy_fold_worker(args: tuple) -> tuple[list[dict], list[dict]]:
@@ -223,15 +258,12 @@ def _deploy_fold_worker(args: tuple) -> tuple[list[dict], list[dict]]:
     is_nov = y_te == novel_ct
     fac = lambda: UnintegratedPCAEmbedder(n_hvg=1500, n_pcs=30, standardize=True, seed=42)
 
-    # Full-reference nested LODO + inner-fold gate calibration (ZERO outer test label leakage!)
+    # Full-reference nested LODO threshold (ZERO outer test label leakage!)
     uniq_d = sorted(np.unique(d_tr).tolist())
     n_d = len(uniq_d)
     n_tr = X_tr.shape[0]
     s_lodo = np.empty(n_tr, dtype=np.float64)
     w_lodo = np.empty(n_tr, dtype=np.float64)
-    deff_in = np.empty(n_tr, dtype=np.float64)
-    vc_in = np.empty(n_tr, dtype=np.float64)
-    invr_in = np.empty(n_tr, dtype=np.float64)
 
     for d_id in uniq_d:
         m_val = d_tr == d_id
@@ -239,22 +271,9 @@ def _deploy_fold_worker(args: tuple) -> tuple[list[dict], list[dict]]:
         emb_in = fac()
         Z_in_tr = np.asarray(emb_in.fit_transform(X_tr[m_in], d_tr[m_in]), dtype=np.float64)
         Z_in_val = np.asarray(emb_in.transform(X_tr[m_val]), dtype=np.float64)
-        # Single k=50 exact Euclidean retrieval supplies k=15 anomaly score, VoteConf, D_eff, and InvRadius
-        d50_in, i50_in = _fast_topk_euclidean(Z_in_val, Z_in_tr, min(k_bw, Z_in_tr.shape[0]), use_gpu=False)
-        s_lodo[m_val] = np.mean(d50_in[:, :k_score], axis=1)
+        d15_in, _ = _fast_topk_euclidean(Z_in_val, Z_in_tr, min(k_score, Z_in_tr.shape[0]), use_gpu=False)
+        s_lodo[m_val] = np.mean(d15_in, axis=1)
         w_lodo[m_val] = 1.0 / (n_d * int(m_val.sum()))
-        de_in, _, ir_in = _compute_deff_from_graph(d50_in, i50_in, d_tr[m_in])
-        deff_in[m_val] = de_in
-        invr_in[m_val] = ir_in
-        # Fast unweighted k=15 top-1 vote share from the same k-NN indices
-        y_in_tr = np.asarray(y_tr[m_in], dtype=str)
-        _, y_int = np.unique(y_in_tr, return_inverse=True)
-        n_cls = int(y_int.max()) + 1
-        nbr_cls = y_int[i50_in[:, :k_score]]
-        counts = np.zeros((Z_in_val.shape[0], n_cls), dtype=np.int32)
-        rows_k = np.repeat(np.arange(Z_in_val.shape[0]), k_score)
-        np.add.at(counts, (rows_k, nbr_cls.ravel()), 1)
-        vc_in[m_val] = np.max(counts, axis=1) / float(k_score)
 
     q_lodo = weighted_upper_quantile(s_lodo, w_lodo, 1.0 - alpha)
 
@@ -274,41 +293,55 @@ def _deploy_fold_worker(args: tuple) -> tuple[list[dict], list[dict]]:
     lisi30_te = _compute_lisi_from_graph(d90_te, i90_te, d_tr, perplexity=30.0)
     sup_dict = compute_donor_support(Z_tr, d_tr, Z_te, k_bw=k_bw, deff_threshold=2.0)
 
-    # Inner-LODO calibrated matched-abstention thresholds for VoteConf & InvRadius (ZERO test-label leakage):
-    # Match the unlabeled outer-query abstention fraction of D_eff < 2.0 (computed strictly without test labels)
-    # on inner-LODO calibration scores so small-D cohorts (D_ref=3, where inner D_in=2 forces 100% D_eff<2)
-    # still compare VoteConf, InvRadius, and Random at the exact same deployment review burden.
-    target_abstain_frac = float(np.mean(deff_te < 2.0))
+    # Fixed-threshold operational rules + exact per-donor equal-budget query-rank comparators
+    # (ZERO test-label leakage: m_rev = #{x_i in Q : D_eff(x_i) < tau_D} uses unlabeled queries only)
     rng = np.random.default_rng(seed)
-    vc_in_jitter = vc_in + rng.uniform(-1e-9, 1e-9, size=vc_in.size)
-    vc_te_jitter = vote_te["vote_conf"] + rng.uniform(-1e-9, 1e-9, size=Z_te.shape[0])
-    thr_vc = float(np.quantile(vc_in_jitter, target_abstain_frac)) if target_abstain_frac > 0.0 else -1.0
-    thr_ir = float(np.quantile(invr_in, target_abstain_frac)) if target_abstain_frac > 0.0 else -1.0
-
     deploy_rows: list[dict] = []
-    strategies: list[tuple[str, np.ndarray]] = [
+
+    fixed_strategies: list[tuple[str, np.ndarray]] = [
         ("Anomaly_Only", np.ones(Z_te.shape[0], dtype=bool)),
         ("DonorSupport_Deff2", deff_te >= 2.0),
         ("DonorSupport_Deff1p5", deff_te >= 1.5),
         ("Donor_iLISI30_ge2", lisi30_te >= 2.0),
-        ("VoteConf_MatchedInner", vc_te_jitter >= thr_vc),
-        ("InvRadius_MatchedInner", invr_te >= thr_ir),
     ]
-    for sname, mask_sup in strategies:
+    for sname, mask_sup in fixed_strategies:
         m = _quad_metrics(mask_sup, is_anom, pred_te, y_te, is_nov)
-        deploy_rows.append({"cohort": cohort_name, "novel_ct": novel_ct, "test_donor": test_d, "strategy": sname, **m})
+        deploy_rows.append({
+            "cohort": cohort_name, "novel_ct": novel_ct, "test_donor": test_d,
+            "budget_mode": "fixed_threshold", "strategy": sname, **m,
+        })
 
-    # Random gate matching unlabeled outer abstention fraction (5-seed mean)
-    rand_ms = []
-    for r_i in range(5):
-        rng_r = np.random.default_rng(seed + 100 + r_i)
-        mask_r = rng_r.uniform(0.0, 1.0, size=Z_te.shape[0]) >= target_abstain_frac
-        rand_ms.append(_quad_metrics(mask_r, is_anom, pred_te, y_te, is_nov))
-    rand_avg = {}
-    for k_m in rand_ms[0]:
-        vals_k = [d[k_m] for d in rand_ms if np.isfinite(d[k_m])]
-        rand_avg[k_m] = float(np.mean(vals_k)) if vals_k else float("nan")
-    deploy_rows.append({"cohort": cohort_name, "novel_ct": novel_ct, "test_donor": test_d, "strategy": "Random_MatchedInner", **rand_avg})
+    # Exact per-donor equal-budget query-rank comparators at tau_D = 2.0 and tau_D = 1.5
+    for tau_tag, tau_val in [("2", 2.0), ("1p5", 1.5)]:
+        m_rev = int(np.sum(deff_te < tau_val))
+        b_mode = f"exact_rank_tau{tau_tag}"
+        rank_axes = [
+            (f"VoteConf_ExactRank{tau_tag}", vote_te["vote_conf"]),
+            (f"InvRadius_ExactRank{tau_tag}", invr_te),
+            (f"Donor_iLISI30_ExactRank{tau_tag}", lisi30_te),
+        ]
+        for sname, axis_scores in rank_axes:
+            mask_eq = _exact_rank_support_mask(axis_scores, m_rev, rng)
+            m = _quad_metrics(mask_eq, is_anom, pred_te, y_te, is_nov)
+            deploy_rows.append({
+                "cohort": cohort_name, "novel_ct": novel_ct, "test_donor": test_d,
+                "budget_mode": b_mode, "strategy": sname, **m,
+            })
+
+        # 20-seed exact-budget random review gate (exact m_rev cells per draw)
+        rand_ms = []
+        for r_i in range(20):
+            rng_r = np.random.default_rng(seed + 1000 + int(tau_val * 100) + r_i)
+            mask_r = _exact_rank_support_mask(rng_r.uniform(0.0, 1.0, size=Z_te.shape[0]), m_rev, rng_r)
+            rand_ms.append(_quad_metrics(mask_r, is_anom, pred_te, y_te, is_nov))
+        rand_avg = {}
+        for k_m in rand_ms[0]:
+            vals_k = [d[k_m] for d in rand_ms if np.isfinite(d[k_m])]
+            rand_avg[k_m] = float(np.mean(vals_k)) if vals_k else float("nan")
+        deploy_rows.append({
+            "cohort": cohort_name, "novel_ct": novel_ct, "test_donor": test_d,
+            "budget_mode": b_mode, "strategy": f"Random_ExactRank{tau_tag}", **rand_avg,
+        })
 
     # 50%-coverage InvRadius check alongside N_Kish and D_eff
     rc = evaluate_matched_coverage(
@@ -338,25 +371,32 @@ def _deploy_fold_worker(args: tuple) -> tuple[list[dict], list[dict]]:
 
 
 def run_four_quadrant_deployment(cohorts: list[tuple[MultiDonorCohort, str]]) -> None:
+    import gc
+
     t0 = time.perf_counter()
-    jobs = []
+    d_rows, r_rows = [], []
+    n_total = 0
     for ci, (coh, nct) in enumerate(cohorts):
-        for fi, (td, tr_m, te_m) in enumerate(iter_lodo_folds(coh, novel_cell_type=nct)):
-            jobs.append((
+        jobs = [
+            (
                 coh.name, nct, td,
                 coh.X_log[tr_m], coh.donors[tr_m], coh.cell_types[tr_m],
                 coh.X_log[te_m], coh.cell_types[te_m],
                 7000 + ci * 100 + fi,
-            ))
-    n_workers = optimal_cpu_workers(len(jobs), per_worker_mb=320, max_cap=10)
-    d_rows, r_rows = [], []
-    with ProcessPoolExecutor(max_workers=n_workers) as pool:
-        for dr, rr in pool.map(_deploy_fold_worker, jobs):
-            d_rows.extend(dr)
-            r_rows.extend(rr)
+            )
+            for fi, (td, tr_m, te_m) in enumerate(iter_lodo_folds(coh, novel_cell_type=nct))
+        ]
+        n_total += len(jobs)
+        n_workers = optimal_cpu_workers(len(jobs), per_worker_mb=240, max_cap=8)
+        with ProcessPoolExecutor(max_workers=n_workers) as pool:
+            for dr, rr in pool.map(_deploy_fold_worker, jobs):
+                d_rows.extend(dr)
+                r_rows.extend(rr)
+        del jobs
+        gc.collect()
     pd.DataFrame(d_rows).to_csv(RESULTS_DIR / "four_quadrant_deployment_audit.csv", index=False)
     pd.DataFrame(r_rows).to_csv(RESULTS_DIR / "invradius_50cov_check.csv", index=False)
-    print(f"[Module 1] Four-quadrant deployment + InvRadius audit done ({len(jobs)} folds) in {time.perf_counter() - t0:.1f}s")
+    print(f"[Module 1] Four-quadrant deployment + InvRadius audit done ({n_total} folds) in {time.perf_counter() - t0:.1f}s", flush=True)
 
 
 # ==============================================================================
@@ -541,11 +581,11 @@ def run_covid_rigorous_sensitivity(coh_h: MultiDonorCohort, coh_s: MultiDonorCoh
     # (a2) Platelet- & low-UMI-filtered sensitivity (remove PPBP/PF4 > 1 and n_counts < 1000 from BOTH cohorts)
     h_clean = (~h_plt) & (h_umi >= 1000.0)
     s_clean = (~s_plt) & (s_umi >= 1000.0)
-    for mode, Xh_c, Xs_c in [
-        ("PlateletFiltered_Default_PCA", coh_h.X_log[h_clean], coh_s.X_log[s_clean]),
-        ("PlateletFiltered_Excluded_PCA", coh_h.X_log[h_clean][:, keep_gene_idx], coh_s.X_log[s_clean][:, keep_gene_idx]),
+    for mode, mode_3d, Xh_c, Xs_c in [
+        ("PlateletFiltered_Default_PCA", "PlateletFiltered_Matched3D_Default_PCA", coh_h.X_log[h_clean], coh_s.X_log[s_clean]),
+        ("PlateletFiltered_Excluded_PCA", "PlateletFiltered_Matched3D_Excluded_PCA", coh_h.X_log[h_clean][:, keep_gene_idx], coh_s.X_log[s_clean][:, keep_gene_idx]),
     ]:
-        # Outer Healthy LODO proxy FPR on clean nucleated cells
+        # Outer Healthy LODO + matched 3-donor filtered Healthy reference projecting BOTH held-out Healthy & all 4 Severe
         h_d_c = coh_h.donors[h_clean]
         h_y_c = coh_h.cell_types[h_clean]
         s_d_c = coh_s.donors[s_clean]
@@ -554,6 +594,7 @@ def run_covid_rigorous_sensitivity(coh_h: MultiDonorCohort, coh_s: MultiDonorCoh
             mv = h_d_c == hd_out
             lc_h = LODODonorCalibrator("euclidean_knn", k=15, alpha=0.10).fit_from_expression(Xh_c[mr], h_d_c[mr], h_y_c[mr], fac)
             _, _, fl_h_c = lc_h.score_and_flag_expression(Xh_c[mv])
+            _, _, fl_s3_c = lc_h.score_and_flag_expression(Xs_c)
             qc_rows.append({
                 "analysis": mode,
                 "group": f"Healthy_LODO_{hd_out}",
@@ -563,6 +604,30 @@ def run_covid_rigorous_sensitivity(coh_h: MultiDonorCohort, coh_s: MultiDonorCoh
                 "umi_median": float(np.median(h_umi[h_clean][mv])),
                 "flag_rate_pct": float(np.mean(fl_h_c) * 100.0),
             })
+            qc_rows.append({
+                "analysis": mode_3d,
+                "group": f"Healthy_LODO_{hd_out}",
+                "n_cells": int(mv.sum()),
+                "pct_myeloid": float("nan"), "pct_t_cell": float("nan"), "pct_nk_cell": float("nan"),
+                "pct_b_cell": float("nan"), "pct_other": float("nan"), "pct_ppbp_pf4_pos": 0.0,
+                "umi_median": float(np.median(h_umi[h_clean][mv])),
+                "flag_rate_pct": float(np.mean(fl_h_c) * 100.0),
+            })
+            for pat in sorted(np.unique(s_d_c).tolist()):
+                mp = s_d_c == pat
+                qc_rows.append({
+                    "analysis": mode_3d,
+                    "group": f"Severe_Fold_{hd_out}_{pat}",
+                    "n_cells": int(mp.sum()),
+                    "pct_myeloid": float(np.mean(s_lin[s_clean][mp] == "Myeloid") * 100.0),
+                    "pct_t_cell": float(np.mean(s_lin[s_clean][mp] == "T_cell") * 100.0),
+                    "pct_nk_cell": float(np.mean(s_lin[s_clean][mp] == "NK_cell") * 100.0),
+                    "pct_b_cell": float(np.mean(s_lin[s_clean][mp] == "B_cell") * 100.0),
+                    "pct_other": float(np.mean(s_lin[s_clean][mp] == "Other") * 100.0),
+                    "pct_ppbp_pf4_pos": 0.0,
+                    "umi_median": float(np.median(s_umi[s_clean][mp])),
+                    "flag_rate_pct": float(np.mean(fl_s3_c[mp]) * 100.0),
+                })
         # 4D Healthy ref -> Clean Severe patients
         lc_4 = LODODonorCalibrator("euclidean_knn", k=15, alpha=0.10).fit_from_expression(Xh_c, h_d_c, h_y_c, fac)
         _, _, fl_s_c = lc_4.score_and_flag_expression(Xs_c)
@@ -1062,6 +1127,11 @@ def _coupling_fold_worker(args: tuple) -> tuple[dict, list[dict]]:
             "tau_d": tau_d,
             "n_ref_donors": n_d,
             "n_inner_pass_donors": len(pass_donors),
+            "n_inner_elig_cells": int(m_sup_in.sum()),
+            "n_inner_total_cells": int(m_sup_in.size),
+            "n_outer_elig_known": int(sup_te_k.sum()),
+            "n_outer_total_known": int(is_known.sum()),
+            "n_outer_elig_nov": int(sup_te_n.sum()),
             "feasible": feasible,
             "q_marginal": float(q_marg),
             "q_conditional": float(q_cond),
@@ -1074,24 +1144,29 @@ def _coupling_fold_worker(args: tuple) -> tuple[dict, list[dict]]:
 
 
 def run_deff_distance_coupling_and_cond_lodo(cohorts: list[tuple[MultiDonorCohort, str | None]]) -> None:
+    import gc
+
     t0 = time.perf_counter()
-    jobs = []
+    coup_rows, cond_rows = [], []
     for coh, nct in cohorts:
-        for td, tr_m, te_m in iter_lodo_folds(coh, novel_cell_type=nct):
-            jobs.append((
+        jobs = [
+            (
                 coh.name, nct, td,
                 coh.X_log[tr_m], coh.donors[tr_m], coh.cell_types[tr_m],
                 coh.X_log[te_m], coh.cell_types[te_m],
-            ))
-    n_workers = optimal_cpu_workers(len(jobs), per_worker_mb=320, max_cap=10)
-    coup_rows, cond_rows = [], []
-    with ProcessPoolExecutor(max_workers=n_workers) as pool:
-        for cr, cdr in pool.map(_coupling_fold_worker, jobs):
-            coup_rows.append(cr)
-            cond_rows.extend(cdr)
+            )
+            for td, tr_m, te_m in iter_lodo_folds(coh, novel_cell_type=nct)
+        ]
+        n_workers = optimal_cpu_workers(len(jobs), per_worker_mb=240, max_cap=8)
+        with ProcessPoolExecutor(max_workers=n_workers) as pool:
+            for cr, cdr in pool.map(_coupling_fold_worker, jobs):
+                coup_rows.append(cr)
+                cond_rows.extend(cdr)
+        del jobs
+        gc.collect()
     pd.DataFrame(coup_rows).to_csv(RESULTS_DIR / "deff_distance_coupling.csv", index=False)
     pd.DataFrame(cond_rows).to_csv(RESULTS_DIR / "support_conditional_lodo.csv", index=False)
-    print(f"[Module 8] D_eff-distance coupling & support-conditional LODO done ({len(coup_rows)} folds) in {time.perf_counter() - t0:.1f}s")
+    print(f"[Module 8] D_eff-distance coupling & support-conditional LODO done ({len(coup_rows)} folds) in {time.perf_counter() - t0:.1f}s", flush=True)
 
 
 # ==============================================================================
@@ -1157,13 +1232,13 @@ def main() -> None:
     t_all = time.perf_counter()
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     print(f"=== Loading cleanly stratified cohorts for Suite 7 (modules={sorted(sel)}) ===", flush=True)
-    baron = load_baron_pancreas()
-    hca_nuc = load_hca_heart(nuclei_only=True)
-    hca_full = load_hca_heart(nuclei_only=False)
-    lee_h = load_lee2020_pbmc(condition="Healthy", min_cells_per_donor=1000)
-    lee_m = load_lee2020_pbmc(condition="COVID-19", severity_contains="mild", min_cells_per_donor=1000)
-    lee_s = load_lee2020_pbmc(condition="COVID-19", severity_contains="severe", min_cells_per_donor=1000)
-    kang = load_kang_pbmc(control_only=True)
+    baron = load_baron_pancreas() if sel & {"deploy", "split_emp", "timing", "manifest", "coupling"} else None
+    hca_nuc = load_hca_heart(nuclei_only=True) if sel & {"deploy", "split_emp", "imbalance", "kfold", "manifest", "coupling", "hca_fs"} else None
+    hca_full = load_hca_heart(nuclei_only=False) if sel & {"timing", "manifest"} else None
+    lee_h = load_lee2020_pbmc(condition="Healthy", min_cells_per_donor=1000) if sel & {"covid", "split_emp", "timing", "manifest", "coupling"} else None
+    lee_m = load_lee2020_pbmc(condition="COVID-19", severity_contains="mild", min_cells_per_donor=1000) if sel & {"split_emp", "manifest", "coupling"} else None
+    lee_s = load_lee2020_pbmc(condition="COVID-19", severity_contains="severe", min_cells_per_donor=1000) if sel & {"covid", "manifest"} else None
+    kang = load_kang_pbmc(control_only=True) if sel & {"deploy", "split_emp", "imbalance", "timing", "manifest", "coupling"} else None
 
     if "deploy" in sel:
         run_four_quadrant_deployment([

@@ -258,7 +258,7 @@ def main() -> None:
     ax_g.set_xlim(0, 100)
     ax_g.set_xticks([0, 25, 50, 75, 100])
     ax_g.set_xlabel("Donor share of lineage cells (%)", fontsize=FS_LABEL)
-    ax_g.set_title("Lineage donor composition driving local support gaps", fontsize=FS_TITLE, pad=6.5)
+    ax_g.set_title("Full-atlas lineage donor composition", fontsize=FS_TITLE, pad=6.5)
     panel_tag(ax_g, "g", dx=-0.27, dy=1.06)
 
     fig.legend(

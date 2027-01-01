@@ -56,7 +56,7 @@ def main() -> None:
         left=0.145, right=0.895, top=0.955, bottom=0.072,
     )
     gs_r1 = outer[0].subgridspec(1, 2, wspace=0.28)
-    gs_r2 = outer[1].subgridspec(1, 2, width_ratios=[1.16, 0.90], wspace=0.64)
+    gs_r2 = outer[1].subgridspec(1, 2, width_ratios=[1.12, 0.88], wspace=0.84)
 
     det_order = [
         ("euclidean_knn", "Euclidean\n$k$-NN"),
@@ -104,9 +104,10 @@ def main() -> None:
     _plot_3det(fig.add_subplot(gs_r1[0, 1]), "HCA_Heart", 12, 150, 450, "HCA heart: detector invariance", "b")
 
     # ==================================================================
-    # Row 2 (c-d): Paired Calibration Matrices Sharing ONE FPR/alpha Colorbar
+    # Row 2 (c-d): Paired Calibration Matrices with Unit-Matched Colorbars
     # ==================================================================
     norm_r = TwoSlopeNorm(vmin=0.0, vcenter=1.0, vmax=2.25)
+    norm_k = TwoSlopeNorm(vmin=0.0, vcenter=10.0, vmax=22.5)
 
     ax_c = fig.add_subplot(gs_r2[0, 0])
     alphas = [5, 10, 15, 20]
@@ -178,7 +179,7 @@ def main() -> None:
         for c_i, kv in enumerate(ks):
             mat_k[r_i, c_i] = float(sub[sub["k"] == kv][col].mean())
 
-    ax_d.imshow(mat_k / 10.0, cmap=CMAP_FPR, norm=norm_r, aspect="auto")
+    im_d = ax_d.imshow(mat_k, cmap=CMAP_FPR, norm=norm_k, aspect="auto")
     for r_i in range(len(row_specs_k)):
         for c_i in range(len(ks)):
             v = mat_k[r_i, c_i]
@@ -207,10 +208,17 @@ def main() -> None:
     ax_d.set_title("Stability across $k \\in \\{15, 30, 50\\}$", fontsize=FS_TITLE, pad=6.0)
     panel_tag(ax_d, "d", dx=-0.46, dy=1.05)
 
+    p_c = ax_c.get_position()
+    cax_c = fig.add_axes([p_c.x1 + 0.015, p_c.y0, 0.016, p_c.height])
+    cb_c = fig.colorbar(im_c, cax=cax_c, extend="max")
+    style_colorbar(cb_c, "FPR / $\\alpha$", ticks=[0.0, 1.0, 2.0], labelpad=2.5)
+    cb_c.ax.axhline(1.0, color=INK, lw=1.05, zorder=10)
+
     p_d = ax_d.get_position()
-    cax_cd = fig.add_axes([p_d.x1 + 0.018, p_d.y0, 0.018, p_d.height])
-    cb_cd = fig.colorbar(im_c, cax=cax_cd, extend="max")
-    style_colorbar(cb_cd, "FPR / $\\alpha$", ticks=[0.0, 1.0, 2.0], labelpad=3.0)
+    cax_d = fig.add_axes([p_d.x1 + 0.015, p_d.y0, 0.016, p_d.height])
+    cb_d = fig.colorbar(im_d, cax=cax_d, extend="max")
+    style_colorbar(cb_d, "FPR (%)", ticks=[0, 10, 20], labelpad=2.5)
+    cb_d.ax.axhline(10.0, color=INK, lw=1.05, zorder=10)
 
     # ==================================================================
     # Row 3 (e): Wide Grouped Bar Chart — Primary & Sister-Lineage Stress Tests

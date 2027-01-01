@@ -166,7 +166,7 @@ Finally, replacing $1 - \alpha$ with $u = \frac{D+1}{D}(1-\alpha)$ sets $\beta =
 \end{proof}
 
 \noindent\textbf{Remark (Scope of Proposition~\ref{prop:supp_props}(3)).}
-Proposition~\ref{prop:supp_props}(3) provides a finite-sample donor-marginal expectation bound for \emph{fixed} embeddings and set-monotone detectors (for example, at $\alpha = 0.10$ and $D = 3$, the unadjusted expectation bound is $32.5\%$ and the adjusted threshold is $+\infty$). Nested HVG/PCA refitting (where subspaces $V_{-d} \neq V_D$ vary across folds), donor-grouped $K$-fold CV, diagonal Mahalanobis, and neural encoders are evaluated empirically as practical extensions.
+Proposition~\ref{prop:supp_props}(3) provides a finite-sample donor-marginal expectation bound solely for \emph{fixed} embeddings and set-monotone detectors (for example, at $\alpha = 0.10$ and $D = 3$, the unadjusted expectation bound is $32.5\%$ and the adjusted threshold is $+\infty$). Nested HVG/PCA refitting (where subspaces $V_{-d} \neq V_D$ vary across folds), donor-grouped $K$-fold CV, diagonal Mahalanobis, and neural encoders are evaluated empirically as practical extensions. Likewise, support-conditional LODO adds inner-fold cell and donor selection ($D_{\mathrm{eff}} \ge \tau_D$, dropping donors with zero eligible cells and requiring at least two eligible inner donors); because augmenting a donor can alter local neighbor weights and the subset of eligible cells and donors even under a fixed embedding, the counting argument in Eq.~(S8) does not extend to this random subset, and support-conditional LODO is evaluated solely as an empirical heuristic targeting the equal-donor average conditional FPR over donors with at least one supported cell.
 
 \medskip
 \noindent\textbf{Algorithm~S1 (Donor-isolated nested LODO evaluation protocol).}
@@ -187,9 +187,9 @@ For each outer held-out donor $d_{\mathrm{test}} \in \{1,\dots,D\}$ and optional
 \begin{figure*}[!h]
     \centering
     \includegraphics[width=\textwidth]{figures/FigS1_targeted_verification.pdf}
-    \caption{\textbf{Manifold-shift simulation, two-arm causal dissection, donor-iLISI concordance, and Baron human4 four-quadrant triage plane.}
-    (\textbf{a}) Controlled manifold-shift simulation ($m=3$ in $\mathbb{R}^{30}$, 10 seeds, $\alpha = 10\%$): at zero shift ($\Delta_{\mathrm{donor}} = 0$), FPR stays flat at \SimZeroFprMin\%--\SimZeroFprMax\%, while $\Delta_{\mathrm{donor}} \ge 4\sigma_{\perp}$ drives FPR to 100\%. Simulation protocol: latent coordinates $u \sim \mathrm{Unif}([-1,1]^3)$ are mapped to a 6D nonlinear manifold $[u_1, u_2, u_3, 0.35\sin(u_1 u_2), 0.35\cos(u_2+u_3), 0.35 u_1 u_3]$ rotated into a random orthonormal 6D subspace of $\mathbb{R}^{30}$, plus isotropic 24D orthogonal Gaussian noise with total $\ell_2$ scale $\sigma_{\perp} = 0.04$ (per-coordinate SD $0.04/\sqrt{24}$), evaluated with $k = 15$ Euclidean $k$-NN, LOO conformal quantile, and $n_{\mathrm{test}} = 2{,}000$ queries shifted along one orthogonal basis vector; OLS log-log slope over $N_{\mathrm{ref}} \in [100, 5{,}000]$ is \SimSlopeClean{} (95\% CI [\SimSlopeCleanLo{}, \SimSlopeCleanHi{}]) noiseless and \SimSlopeNoisy{} ([\SimSlopeNoisyLo{}, \SimSlopeNoisyHi{}]) noisy.
-    (\textbf{b}) Two-arm causal dissection at $D = 1$ (mean $\pm$ SE across donors; Table~\ref{tab:supp_dissection}): growing $N_{\mathrm{ref}}$ at fixed $N_{\mathrm{cal}}$ (Arm~A) drives the primary FPR rise across all four separate-lane cohorts, whereas growing $N_{\mathrm{cal}}$ at fixed $N_{\mathrm{ref}}$ (Arm~B) has a smaller, cohort-dependent effect.
+    \caption{\textbf{Manifold-shift simulation, two-arm density-versus-calibration dissection, donor-iLISI concordance, and Baron human4 four-quadrant triage plane.}
+    (\textbf{a}) Controlled manifold-shift simulation ($m=3$ in $\mathbb{R}^{30}$, 10 seeds, $\alpha = 10\%$): at zero shift ($\Delta_{\mathrm{donor}} = 0$), FPR stays flat at \SimZeroFprMin\%--\SimZeroFprMax\%, while $\Delta_{\mathrm{donor}} \ge 4\sigma_{\perp}$ drives finite-sample FPR to 100\%. Simulation protocol: latent coordinates $u \sim \mathrm{Unif}([-1,1]^3)$ are mapped to a 6D nonlinear manifold $[u_1, u_2, u_3, 0.35\sin(u_1 u_2), 0.35\cos(u_2+u_3), 0.35 u_1 u_3]$ rotated into a random orthonormal 6D subspace of $\mathbb{R}^{30}$, plus isotropic 24D orthogonal Gaussian noise with total $\ell_2$ scale $\sigma_{\perp} = 0.04$ (per-coordinate SD $0.04/\sqrt{24}$; because Gaussian noise retains full orthogonal support in $\mathbb{R}^{30}$, the noisy curve illustrates a finite-sample regime rather than a permanent asymptotic distance floor), evaluated with $k = 15$ Euclidean $k$-NN, LOO conformal quantile, and $n_{\mathrm{test}} = 2{,}000$ queries shifted along one orthogonal basis vector; OLS log-log slope over $N_{\mathrm{ref}} \in [100, 5{,}000]$ is \SimSlopeClean{} (95\% CI [\SimSlopeCleanLo{}, \SimSlopeCleanHi{}]) noiseless (a finite-sample contraction illustration steeper than the asymptotic $-1/3$ rate) and \SimSlopeNoisy{} ([\SimSlopeNoisyLo{}, \SimSlopeNoisyHi{}]) noisy.
+    (\textbf{b}) Two-arm density-versus-calibration dissection at $D = 1$ in the fixed outer PCA basis (mean $\pm$ SE across donors; Table~\ref{tab:supp_dissection}): growing $N_{\mathrm{ref}}$ at fixed $N_{\mathrm{cal}}$ (Arm~A) drives the primary FPR rise across all four separate-lane cohorts, whereas growing $N_{\mathrm{cal}}$ at fixed $N_{\mathrm{ref}}$ (Arm~B) has a smaller, cohort-dependent effect.
     (\textbf{c}) Reference-to-query concordance between adaptive-median $D_{\mathrm{eff}}(x)$ ($k_{\mathrm{bw}}=50$) and official harmonypy donor-iLISI ($\mathrm{perplexity}=30$) across Baron, HCA full, Lee Healthy, and Kang (four-cohort pooled Spearman $\rho = \PooledLisiRho{}$, $<2$ agreement \PooledLisiAgree\%).
     (\textbf{d}) Four-quadrant decision plane on running example Baron human4 (nested 30D PCA LODO, $k = 15$): Q1 supported putative known, Q2 high-diversity candidate anomaly (\HumanFourTwoAxisRec\% recall on human4; 4-donor mean \DepBaronDeffTwoQTwoRec\%), Q3 low-support putative known (abstain), and Q4 low-support anomaly (\HumanFourQFourRec\% review).}
     \label{fig:supp_verify}
@@ -200,7 +200,7 @@ For each outer held-out donor $d_{\mathrm{test}} \in \{1,\dots,D\}$ and optional
     \includegraphics[width=\textwidth]{figures/FigS2_detectors_sensitivity.pdf}
     \caption{\textbf{Cross-detector invariance, multi-$\alpha$ and neighborhood-size calibration matrices, and overlapping sister-lineage stress tests.}
     (\textbf{a--b}) Single-donor scaling paradox across Euclidean $k$-NN, cosine $k$-NN, and closed-form LOO diagonal Mahalanobis detectors in Baron pancreas (\textbf{a}) and HCA heart (\textbf{b}).
-    (\textbf{c--d}) Calibration stability matrices sharing the $\mathrm{FPR}/\alpha$ color scale: multi-$\alpha$ empirical FPR / proxy-FPR across all five cohorts ($\alpha \in \{5\%, 10\%, 15\%, 20\%\}$, \textbf{c}) and neighborhood size $k \in \{15, 30, 50\}$ at $\alpha = 10\%$ across three annotated organs (\textbf{d}).
+    (\textbf{c--d}) Calibration stability matrices with unit-matched colorbars: multi-$\alpha$ empirical FPR / proxy FPR across all five cohorts colored by $\mathrm{FPR}/\alpha$ centered at $1$ ($\alpha \in \{5\%, 10\%, 15\%, 20\%\}$, \textbf{c}), and neighborhood size $k \in \{15, 30, 50\}$ at $\alpha = 10\%$ across three annotated organs colored directly by empirical FPR (\%) centered at $10\%$ (\textbf{d}).
     (\textbf{e}) Primary and overlapping sister-lineage stress tests ($k = 15$): nested LODO holds FPR at or below nominal 10\% across all six held-out lineages, including embedded CD14+Mono (AUROC \KangCdAuroc\%).}
     \label{fig:supp_sens}
 \end{figure*}
@@ -229,7 +229,7 @@ scArches ($p=20$, donor surgery) & \ScArchesBaronAuroc{} & \ScArchesBaronCellFpr
 
 \begin{table}[!h]
 \centering
-\caption{Complete 38-donor manifest across all five calibration cohorts (34 donors) plus the four Severe COVID-19 query patients (\texttt{results/donor\_manifest\_all\_cohorts.csv}). Baron (GSE84133) and HCA heart (20,000-cell stratified benchmark subset of the 486k Litvinukova et al.\ atlas after excluding \texttt{NotAssigned}/\texttt{doublets}) start from raw UMI counts; Kang (GSE96583 unstimulated control) and Lee2020 (GSE149689) use pre-filtered $\log(1+\mathrm{CP10K})$ archives.}
+\caption{Complete 38-donor included manifest plus 8 excluded Lee2020 samples and dataset provenance (\texttt{results/donor\_manifest\_all\_cohorts.csv} and \texttt{results/provenance/}). Baron (GSE84133; \texttt{GSM2230757}--\texttt{GSM2230760}) and HCA heart (\texttt{scvi-tools} \texttt{heart\_cell\_atlas\_subsampled} 20,000-cell raw UMI archive of Litvinukova et al., exact 20,000 barcodes in \texttt{hca\_heart\_20k\_barcodes.csv.gz}) start from raw UMI counts; Kang (GSE96583 batch-2 unstimulated control channel \texttt{GSM2560248}, all 8,007 barcodes carrying suffix \texttt{-1} and \texttt{stim=ctrl}; Demuxlet calls: 6,373 singlets, 1,474 doublets, 160 ambiguous in \texttt{kang\_ctrl\_barcodes\_and\_lanes.csv.gz}) and Lee2020 (GSE149689, 20-donor 4,501-HVG archive) use pre-filtered natural $\log(1+\mathrm{CP10K})$ matrices. Full file byte sizes and SHA-256 checksums appear in \texttt{results/provenance/dataset\_checksums\_and\_provenance.json}.}
 \label{tab:supp_manifest}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
@@ -243,7 +243,8 @@ HCA heart nuclei & 14 & 13,733 & Sanger 10x v2: D1 (578), D2 (1,714), D3 (831), 
 Lee2020 Healthy PBMC & 4 & 18,327 & SW107 (4,501), SW115 (4,788), SW116 (4,762), SW121 (4,276) \\
 Lee2020 Mild PBMC & 4 & 17,527 & SW104 (5,289), SW113 (4,187), SW114 (4,745), SW120 (3,306) \\
 Lee2020 Severe COVID & 4 & 9,682 & SW103 (4,699), SW117 (1,550), SW118 (2,063), SW119 (1,370) \\
-Kang PBMC (ctrl) & 8 & 8,007 & 101 (614), 107 (418), 1015 (1,904), 1016 (984), 1039 (327), 1244 (1,254), 1256 (1,431), 1488 (1,075) \\
+Lee2020 Excluded (8/20) & 8 & 16,709 & Influenza (5): SW105 (5,048), SW106 (1,406), SW108 (2,786), SW109 (1,110), SW110 (682); Asymptomatic COVID (1): SW122 (4,529); Severe COVID $<1{,}000$ cells (2): SW111 (400), SW112 (748) \\
+Kang PBMC (ctrl, \texttt{-1}) & 8 & 8,007 & 101 (614), 107 (418), 1015 (1,904), 1016 (984), 1039 (327), 1244 (1,254), 1256 (1,431), 1488 (1,075) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -288,32 +289,40 @@ Cohort & Detector & \multicolumn{2}{c}{$D=1$ FPR (\%)} & \multicolumn{2}{c}{Max-
 
 \begin{table}[!h]
 \centering
-\caption{Two-arm causal dissection at $D = 1$ across all five cohorts (locked eligible donor pools, exact inverted-CDF conformal quantile; Arm~A grows $N_{\mathrm{ref}}$ at fixed $N_{\mathrm{cal}}$; Arm~B grows $N_{\mathrm{cal}}$ at fixed $N_{\mathrm{ref}}$; $\Delta\mathrm{FPR}$ is computed from unrounded donor means).}
+\caption{Top: Two-arm density-versus-calibration dissection at $D = 1$ in the fixed outer $(D-1)$-donor 30D PCA basis across all five cohorts (locked eligible donor pools, exact inverted-CDF conformal quantile; Arm~A grows $N_{\mathrm{ref}}$ at fixed $N_{\mathrm{cal}}$; Arm~B grows $N_{\mathrm{cal}}$ at fixed $N_{\mathrm{ref}}$). Bottom: End-to-end single-donor refit-PCA endpoints (HVGs, standardization, and 30D PCA fitted exclusively on the single sampled donor's $N_{\mathrm{ref}}$ cells, with zero other-donor coordinate borrowing; 5 repeats per reference donor). Out-of-sample Split-Cell projects both disjoint single-donor $N_{\mathrm{cal}}$ cells and the held-out test donor out-of-sample (\RefitSplitSepWorsen{} separate-lane donors worsen, pooled \RefitSplitSepLow\% $\to$ \RefitSplitSepHigh\%); in-sample Cell LOO suffers severe low-$N$ PCA norm inflation before climbing across \RefitLooSepWorsen{} separate donors.}
 \label{tab:supp_dissection}
 \footnotesize
+\setlength{\tabcolsep}{2.7pt}
 \begin{tabular}{@{}llrrrrr@{}}
 \toprule
-Cohort & Arm & Low budget & High budget & $q_{90}$ (low $\to$ high) & FPR low $\to$ high (\%) & $\Delta$FPR (pp) \\
+Cohort & Regime & Low budget & High budget & $q_{90}$ (low $\to$ high) & FPR low $\to$ high (\%) & $\Delta$FPR / Worsen \\
 \midrule
 \multirow{2}{*}{Baron pancreas}
- & Arm A (grow $N_{\mathrm{ref}}$) & $100/300$ & $600/300$ & \BaronArmAQLow{} $\to$ \BaronArmAQHigh{} & \BaronArmAFprLow{} $\to$ \BaronArmAFprHigh{} & \BaronArmADeltaFpr{} \\
- & Arm B (grow $N_{\mathrm{cal}}$) & $500/50$ & $500/400$ & \BaronArmBQLow{} $\to$ \BaronArmBQHigh{} & \BaronArmBFprLow{} $\to$ \BaronArmBFprHigh{} & \BaronArmBDeltaFpr{} \\
+ & Arm A (grow $N_{\mathrm{ref}}$) & $100/300$ & $600/300$ & \BaronArmAQLow{} $\to$ \BaronArmAQHigh{} & \BaronArmAFprLow{} $\to$ \BaronArmAFprHigh{} & \BaronArmADeltaFpr{} pp \\
+ & Arm B (grow $N_{\mathrm{cal}}$) & $500/50$ & $500/400$ & \BaronArmBQLow{} $\to$ \BaronArmBQHigh{} & \BaronArmBFprLow{} $\to$ \BaronArmBFprHigh{} & \BaronArmBDeltaFpr{} pp \\
 \midrule
 \multirow{2}{*}{HCA heart}
- & Arm A (grow $N_{\mathrm{ref}}$) & $100/150$ & $320/150$ & \HcaArmAQLow{} $\to$ \HcaArmAQHigh{} & \HcaArmAFprLow{} $\to$ \HcaArmAFprHigh{} & \HcaArmADeltaFpr{} \\
- & Arm B (grow $N_{\mathrm{cal}}$) & $250/50$ & $250/200$ & \HcaArmBQLow{} $\to$ \HcaArmBQHigh{} & \HcaArmBFprLow{} $\to$ \HcaArmBFprHigh{} & \HcaArmBDeltaFpr{} \\
+ & Arm A (grow $N_{\mathrm{ref}}$) & $100/150$ & $320/150$ & \HcaArmAQLow{} $\to$ \HcaArmAQHigh{} & \HcaArmAFprLow{} $\to$ \HcaArmAFprHigh{} & \HcaArmADeltaFpr{} pp \\
+ & Arm B (grow $N_{\mathrm{cal}}$) & $250/50$ & $250/200$ & \HcaArmBQLow{} $\to$ \HcaArmBQHigh{} & \HcaArmBFprLow{} $\to$ \HcaArmBFprHigh{} & \HcaArmBDeltaFpr{} pp \\
 \midrule
 \multirow{2}{*}{Lee2020 Healthy PBMC}
- & Arm A (grow $N_{\mathrm{ref}}$) & $100/300$ & $600/300$ & \LeeHArmAQLow{} $\to$ \LeeHArmAQHigh{} & \LeeHArmAFprLow{} $\to$ \LeeHArmAFprHigh{} & \LeeHArmADeltaFpr{} \\
- & Arm B (grow $N_{\mathrm{cal}}$) & $500/50$ & $500/400$ & \LeeHArmBQLow{} $\to$ \LeeHArmBQHigh{} & \LeeHArmBFprLow{} $\to$ \LeeHArmBFprHigh{} & \LeeHArmBDeltaFpr{} \\
+ & Arm A (grow $N_{\mathrm{ref}}$) & $100/300$ & $600/300$ & \LeeHArmAQLow{} $\to$ \LeeHArmAQHigh{} & \LeeHArmAFprLow{} $\to$ \LeeHArmAFprHigh{} & \LeeHArmADeltaFpr{} pp \\
+ & Arm B (grow $N_{\mathrm{cal}}$) & $500/50$ & $500/400$ & \LeeHArmBQLow{} $\to$ \LeeHArmBQHigh{} & \LeeHArmBFprLow{} $\to$ \LeeHArmBFprHigh{} & \LeeHArmBDeltaFpr{} pp \\
 \midrule
 \multirow{2}{*}{Lee2020 Mild PBMC}
- & Arm A (grow $N_{\mathrm{ref}}$) & $100/300$ & $600/300$ & \LeeMArmAQLow{} $\to$ \LeeMArmAQHigh{} & \LeeMArmAFprLow{} $\to$ \LeeMArmAFprHigh{} & \LeeMArmADeltaFpr{} \\
- & Arm B (grow $N_{\mathrm{cal}}$) & $500/50$ & $500/400$ & \LeeMArmBQLow{} $\to$ \LeeMArmBQHigh{} & \LeeMArmBFprLow{} $\to$ \LeeMArmBFprHigh{} & \LeeMArmBDeltaFpr{} \\
+ & Arm A (grow $N_{\mathrm{ref}}$) & $100/300$ & $600/300$ & \LeeMArmAQLow{} $\to$ \LeeMArmAQHigh{} & \LeeMArmAFprLow{} $\to$ \LeeMArmAFprHigh{} & \LeeMArmADeltaFpr{} pp \\
+ & Arm B (grow $N_{\mathrm{cal}}$) & $500/50$ & $500/400$ & \LeeMArmBQLow{} $\to$ \LeeMArmBQHigh{} & \LeeMArmBFprLow{} $\to$ \LeeMArmBFprHigh{} & \LeeMArmBDeltaFpr{} pp \\
 \midrule
 \multirow{2}{*}{Kang PBMC (1 lane, ctrl)}
- & Arm A (grow $N_{\mathrm{ref}}$) & $100/150$ & $350/150$ & \KangArmAQLow{} $\to$ \KangArmAQHigh{} & \KangArmAFprLow{} $\to$ \KangArmAFprHigh{} & \KangArmADeltaFpr{} \\
- & Arm B (grow $N_{\mathrm{cal}}$) & $250/50$ & $250/200$ & \KangArmBQLow{} $\to$ \KangArmBQHigh{} & \KangArmBFprLow{} $\to$ \KangArmBFprHigh{} & \KangArmBDeltaFpr{} \\
+ & Arm A (grow $N_{\mathrm{ref}}$) & $100/150$ & $350/150$ & \KangArmAQLow{} $\to$ \KangArmAQHigh{} & \KangArmAFprLow{} $\to$ \KangArmAFprHigh{} & \KangArmADeltaFpr{} pp \\
+ & Arm B (grow $N_{\mathrm{cal}}$) & $250/50$ & $250/200$ & \KangArmBQLow{} $\to$ \KangArmBQHigh{} & \KangArmBFprLow{} $\to$ \KangArmBFprHigh{} & \KangArmBDeltaFpr{} pp \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{End-to-end single-donor refit-PCA endpoints (PCA fitted solely on the sampled $D=1$ donor):}} \\
+Baron pancreas & Split-Cell / Cell LOO & $200/200$ ($200$) & $800/200$ ($1\text{k}$) & \RefitSplitBaronQLow{}$\to$\RefitSplitBaronQHigh{} & \RefitSplitBaronLow{}$\to$\RefitSplitBaronHigh{} (\RefitLooBaronLow{}$\to$\RefitLooBaronHigh{}) & \RefitSplitBaronWorsen{} (\RefitLooBaronWorsen{}) \\
+HCA heart & Split-Cell / Cell LOO & $150/150$ ($150$) & $320/150$ ($450$) & \RefitSplitHcaQLow{}$\to$\RefitSplitHcaQHigh{} & \RefitSplitHcaLow{}$\to$\RefitSplitHcaHigh{} (\RefitLooHcaLow{}$\to$\RefitLooHcaHigh{}) & \RefitSplitHcaWorsen{} (\RefitLooHcaWorsen{}) \\
+Lee2020 Healthy & Split-Cell / Cell LOO & $200/300$ ($200$) & $1\text{k}/300$ ($1\text{k}$) & \RefitSplitLeeHQLow{}$\to$\RefitSplitLeeHQHigh{} & \RefitSplitLeeHLow{}$\to$\RefitSplitLeeHHigh{} (\RefitLooLeeHLow{}$\to$\RefitLooLeeHHigh{}) & \RefitSplitLeeHWorsen{} (\RefitLooLeeHWorsen{}) \\
+Lee2020 Mild & Split-Cell / Cell LOO & $200/300$ ($200$) & $1\text{k}/300$ ($1\text{k}$) & \RefitSplitLeeMQLow{}$\to$\RefitSplitLeeMQHigh{} & \RefitSplitLeeMLow{}$\to$\RefitSplitLeeMHigh{} (\RefitLooLeeMLow{}$\to$\RefitLooLeeMHigh{}) & \RefitSplitLeeMWorsen{} (\RefitLooLeeMWorsen{}) \\
+Kang PBMC (1 lane) & Split-Cell / Cell LOO & $150/150$ ($150$) & $350/150$ ($450$) & \RefitSplitKangQLow{}$\to$\RefitSplitKangQHigh{} & \RefitSplitKangLow{}$\to$\RefitSplitKangHigh{} (\RefitLooKangLow{}$\to$\RefitLooKangHigh{}) & \RefitSplitKangWorsen{} (\RefitLooKangWorsen{}) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -352,6 +361,10 @@ HCA heart nuclei & \LisiHcaNucDeffLtTwo{} & \LisiHcaNucSevConc{} & \LisiHcaNucTo
 Lee2020 Healthy PBMC & \LisiLeeHDeffLtTwo{} & \LisiLeeHSevConc{} & \LisiLeeHTopEighty{} & \LisiLeeHLisiLtTwo{} & \LisiLeeHRhoPTh{} & \LisiLeeHAgreePTh{} & \LisiLeeHDsKernMs{} & \LisiLeeHLiKernMs{} \\
 Lee2020 Mild PBMC & \LisiLeeMDeffLtTwo{} & \LisiLeeMSevConc{} & \LisiLeeMTopEighty{} & \LisiLeeMLisiLtTwo{} & \LisiLeeMRhoPTh{} & \LisiLeeMAgreePTh{} & \LisiLeeMDsKernMs{} & \LisiLeeMLiKernMs{} \\
 Kang PBMC (1 lane) & \LisiKangDeffLtTwo{} & \LisiKangSevConc{} & \LisiKangTopEighty{} & \LisiKangLisiLtTwo{} & \LisiKangRhoPTh{} & \LisiKangAgreePTh{} & \LisiKangDsKernMs{} & \LisiKangLiKernMs{} \\
+\midrule
+\multicolumn{9}{@{}l}{\textbf{Baron acinar held-out LODO reference composition (\texttt{results/baron\_acinar\_lodo\_breakdown.csv}):}} \\
+\multicolumn{9}{@{}l}{human3 held out (843 query cells): 115 ref.\ acinar cells = 110 human1 (\BaronAcinarHThreeRefTopPct\%), 3 human2, 2 human4 $\Rightarrow$ \BaronAcinarHThreeLtTwo\% $<2$ (mean $D_{\mathrm{eff}} = \BaronAcinarHThreeDeff{}$).} \\
+\multicolumn{9}{@{}l}{human1 held out (110 query cells): 848 ref.\ acinar cells = 843 human3 (\BaronAcinarHOneRefTopPct\%), 3 human2, 2 human4 $\Rightarrow$ \BaronAcinarHOneLtTwo\% $<2$ (mean $D_{\mathrm{eff}} = \BaronAcinarHOneDeff{}$).} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -411,7 +424,7 @@ Cohort & 1-donor & Target global & Mean & Mean & Balanced & Unique & Top-1 & $D_
 
 \begin{table}[!h]
 \centering
-\caption{Complete eight-strategy matched-coverage complementarity comparison at 50\% retained coverage (donor-isolated nested 30D PCA LODO threshold, $k = 15$, deterministic tie-breaking), reporting known-cell label risk (\%) / unconditional novel recall (\%) across $D_{\mathrm{eff}}(x)$, kernel-weight ESS $N_{\mathrm{Kish}}(x)$, local geometric density $\mathrm{InvRadius}(x) = 1/\tilde{d}_{50}(x)$, random abstention, and four query-confidence axes (VoteConf, DistVoteConf, EntropyConf, SingleR-style CorrDelta).}
+\caption{Complete eight-strategy matched-coverage complementarity comparison at 50\% retained coverage (donor-isolated nested 30D PCA LODO threshold, $k = 15$, deterministic tie-breaking), reporting known-cell label risk (\%) / unconditional novel recall (\%) across $D_{\mathrm{eff}}(x)$, kernel-weight ESS $N_{\mathrm{Kish}}(x)$, local geometric density $\mathrm{InvRadius}(x) = 1/\tilde{d}_{50}(x)$, random abstention, and four query-confidence axes (VoteConf, DistVoteConf, EntropyConf, SingleR-style CorrDelta). Known-cell label risk divides misclassified retained known cells by all retained known cells (including anomaly-flagged known cells), differing in denominator from Q1 evaluation in Table~\ref{tab:supp_deploy}.}
 \label{tab:supp_rc_all}
 \footnotesize
 \setlength{\tabcolsep}{3.4pt}
@@ -436,75 +449,79 @@ CorrDelta (SingleR-style) & \BaronRiskCorrFifty{} / \BaronRecCorrFifty{} & \HcaR
 
 \begin{table}[!h]
 \centering
-\caption{Near-field/far-field coupling between $D_{\mathrm{eff}}(x)$ and $k$-NN anomaly score $s(x;\mathcal{R})$, and support-conditional nested LODO calibration ($\alpha = 10\%$, donor means). Because far-field cells experience adaptive-kernel homogenization, $D_{\mathrm{eff}}(x)$ correlates positively with $s(x;\mathcal{R})$ across every cohort and marginal $q_{\alpha}^{\mathrm{LODO}}$ produces $\mathrm{Sup.\ FPR} > \mathrm{LODO\ FPR}$ in \CoupAllSupGt{}/34 primary donors. Calibrating a support-conditional quantile on inner-fold validation cells passing $D_{\mathrm{eff}} \ge \tau_D$ (feasible at $\tau_D = 2.0$ when $D_{\mathrm{ref}} \ge 4$ so inner $D_{\mathrm{in}} \ge 3$, and across all cohorts at $\tau_D = 1.5$) restores supported-subset FPR below 10\% in every feasible regime.}
+\caption{Near-field/far-field coupling between $D_{\mathrm{eff}}(x)$ and $k$-NN anomaly score $s(x;\mathcal{R})$, and empirical support-conditional nested LODO evaluation ($\alpha = 10\%$, unweighted equal-donor means over donors with at least one supported cell). Because far-field cells experience adaptive-kernel homogenization, $D_{\mathrm{eff}}(x)$ correlates positively with $s(x;\mathcal{R})$ across every cohort and marginal $q_{\alpha}^{\mathrm{LODO}}$ yields $\mathrm{Sup.\ FPR} > \mathrm{LODO\ FPR}$ in \CoupAllSupGt{}/34 primary donors. Support-conditional LODO (requiring $\ge 2$ inner donors with $\ge 1$ supported cell; feasible at $\tau_D = 2.0$ when $D_{\mathrm{ref}} \ge 4$ and across all cohorts at $\tau_D = 1.5$) lowers donor-averaged conditional FPR means below 10\%, yet carries no finite-sample conditional or per-donor guarantee: individual donors continue to exceed 10\% (reported explicitly as $>10\%$ counts and worst-donor max alongside inner passing-donor counts and median inner/outer eligible cells).}
 \label{tab:supp_coupling}
 \footnotesize
-\setlength{\tabcolsep}{2.4pt}
-\begin{tabular}{@{}lrrrrrrrrr@{}}
+\setlength{\tabcolsep}{1.9pt}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
 \toprule
-Cohort (novel) & $\rho(D_{\mathrm{eff}}, s)$ & Mean $D_{\mathrm{eff}}$ & Sup.$>$LODO & \multicolumn{2}{c}{$\tau_D = 1.5$ Sup.\ FPR (\%)} & \multicolumn{2}{c}{$\tau_D = 2.0$ Sup.\ FPR (\%)} & \multicolumn{2}{c}{$\tau_D = 2.0$ Q2 Rec.} \\
-\cmidrule(lr){5-6} \cmidrule(lr){7-8} \cmidrule(lr){9-10}
- & (known) & kn.\ / nov. & donors & Marg. & Cond. & Marg. & Cond. & Marg. & Cond. \\
+Cohort (novel) & $\rho$ & Mean $D_{\mathrm{eff}}$ & Sup.$>$ & \multicolumn{2}{c}{$\tau_D = 1.5$ Cond.\ FPR} & \multicolumn{2}{c}{$\tau_D = 2.0$ Sup.\ FPR} & $\tau_D{=}2.0$ Cond. & Pass $D$ & Med.\ elig. \\
+\cmidrule(lr){5-6} \cmidrule(lr){7-8}
+ & (kn.) & kn.\ / nov. & LODO & Marg.\ / Cond. & $>10\%$ [max] & Marg. & Cond. & $>10\%$ [max] & ($\tau{=}2$) & in / out \\
 \midrule
-Baron (ductal) & \CoupBaronRho{} & \CoupBaronDeffKn{} / \CoupBaronDeffNv{} & \CoupBaronSupGt{}/\CoupBaronND{} & \CondBaronOneFiveMargFpr{} & \textbf{\CondBaronOneFiveCondFpr{}} & \CondBaronTwoZeroMargFpr{} & --- ($D_{\mathrm{in}}{=}2$) & \CondBaronTwoZeroMargRec{} & --- \\
-HCA (Atrial CM) & \CoupHcaAtrialRho{} & \CoupHcaAtrialDeffKn{} / \CoupHcaAtrialDeffNv{} & \CoupHcaAtrialSupGt{}/\CoupHcaAtrialND{} & \CondHcaAtrialOneFiveMargFpr{} & \textbf{\CondHcaAtrialOneFiveCondFpr{}} & \CondHcaAtrialTwoZeroMargFpr{} & \textbf{\CondHcaAtrialTwoZeroCondFpr{}} & \CondHcaAtrialTwoZeroMargRec{} & \CondHcaAtrialTwoZeroCondRec{} \\
-HCA (Myeloid) & \CoupHcaMyeRho{} & \CoupHcaMyeDeffKn{} / \CoupHcaMyeDeffNv{} & \CoupHcaMyeSupGt{}/\CoupHcaMyeND{} & \CondHcaMyeOneFiveMargFpr{} & \textbf{\CondHcaMyeOneFiveCondFpr{}} & \CondHcaMyeTwoZeroMargFpr{} & \textbf{\CondHcaMyeTwoZeroCondFpr{}} & \CondHcaMyeTwoZeroMargRec{} & \CondHcaMyeTwoZeroCondRec{} \\
-Lee Healthy (4D) & \CoupLeeHRho{} & \CoupLeeHDeffKn{} / --- & \CoupLeeHSupGt{}/\CoupLeeHND{} & \CondLeeHOneFiveMargFpr{} & \textbf{\CondLeeHOneFiveCondFpr{}} & \CondLeeHTwoZeroMargFpr{} & --- ($D_{\mathrm{in}}{=}2$) & --- & --- \\
-Lee Mild (4D) & \CoupLeeMRho{} & \CoupLeeMDeffKn{} / --- & \CoupLeeMSupGt{}/\CoupLeeMND{} & \CondLeeMOneFiveMargFpr{} & \textbf{\CondLeeMOneFiveCondFpr{}} & \CondLeeMTwoZeroMargFpr{} & --- ($D_{\mathrm{in}}{=}2$) & --- & --- \\
-Kang (B cells) & \CoupKangRho{} & \CoupKangDeffKn{} / \CoupKangDeffNv{} & \CoupKangSupGt{}/\CoupKangND{} & \CondKangOneFiveMargFpr{} & \textbf{\CondKangOneFiveCondFpr{}} & \CondKangTwoZeroMargFpr{} & \textbf{\CondKangTwoZeroCondFpr{}} & \CondKangTwoZeroMargRec{} & \CondKangTwoZeroCondRec{} \\
+Baron (ductal) & \CoupBaronRho{} & \CoupBaronDeffKn{} / \CoupBaronDeffNv{} & \CoupBaronSupGt{}/\CoupBaronND{} & \CondBaronOneFiveMargFpr{} / \CondBaronOneFiveCondFpr{} & \CondBaronOneFiveNGtTen{} [\CondBaronOneFiveMax{}] & \CondBaronTwoZeroMargFpr{} & --- & --- ($D_{\mathrm{in}}{=}2$) & 0 & 0 / \CondBaronTwoZeroOuterEligMed{} \\
+HCA (Atrial CM) & \CoupHcaAtrialRho{} & \CoupHcaAtrialDeffKn{} / \CoupHcaAtrialDeffNv{} & \CoupHcaAtrialSupGt{}/\CoupHcaAtrialND{} & \CondHcaAtrialOneFiveMargFpr{} / \CondHcaAtrialOneFiveCondFpr{} & \CondHcaAtrialOneFiveNGtTen{} [\CondHcaAtrialOneFiveMax{}] & \CondHcaAtrialTwoZeroMargFpr{} & \CondHcaAtrialTwoZeroCondFpr{} & \CondHcaAtrialTwoZeroNGtTen{} [\CondHcaAtrialTwoZeroMax{}] & \CondHcaAtrialTwoZeroInnerPass{} & \CondHcaAtrialTwoZeroInnerEligMed{} / \CondHcaAtrialTwoZeroOuterEligMed{} \\
+HCA (Myeloid) & \CoupHcaMyeRho{} & \CoupHcaMyeDeffKn{} / \CoupHcaMyeDeffNv{} & \CoupHcaMyeSupGt{}/\CoupHcaMyeND{} & \CondHcaMyeOneFiveMargFpr{} / \CondHcaMyeOneFiveCondFpr{} & \CondHcaMyeOneFiveNGtTen{} [\CondHcaMyeOneFiveMax{}] & \CondHcaMyeTwoZeroMargFpr{} & \CondHcaMyeTwoZeroCondFpr{} & \CondHcaMyeTwoZeroNGtTen{} [\CondHcaMyeTwoZeroMax{}] & \CondHcaMyeTwoZeroInnerPass{} & \CondHcaMyeTwoZeroInnerEligMed{} / \CondHcaMyeTwoZeroOuterEligMed{} \\
+Lee Healthy (4D) & \CoupLeeHRho{} & \CoupLeeHDeffKn{} / --- & \CoupLeeHSupGt{}/\CoupLeeHND{} & \CondLeeHOneFiveMargFpr{} / \CondLeeHOneFiveCondFpr{} & \CondLeeHOneFiveNGtTen{} [\CondLeeHOneFiveMax{}] & \CondLeeHTwoZeroMargFpr{} & --- & --- ($D_{\mathrm{in}}{=}2$) & 0 & 0 / \CondLeeHTwoZeroOuterEligMed{} \\
+Lee Mild (4D) & \CoupLeeMRho{} & \CoupLeeMDeffKn{} / --- & \CoupLeeMSupGt{}/\CoupLeeMND{} & \CondLeeMOneFiveMargFpr{} / \CondLeeMOneFiveCondFpr{} & \CondLeeMOneFiveNGtTen{} [\CondLeeMOneFiveMax{}] & \CondLeeMTwoZeroMargFpr{} & --- & --- ($D_{\mathrm{in}}{=}2$) & 0 & 0 / \CondLeeMTwoZeroOuterEligMed{} \\
+Kang (B cells) & \CoupKangRho{} & \CoupKangDeffKn{} / \CoupKangDeffNv{} & \CoupKangSupGt{}/\CoupKangND{} & \CondKangOneFiveMargFpr{} / \CondKangOneFiveCondFpr{} & \CondKangOneFiveNGtTen{} [\CondKangOneFiveMax{}] & \CondKangTwoZeroMargFpr{} & \CondKangTwoZeroCondFpr{} & \CondKangTwoZeroNGtTen{} [\CondKangTwoZeroMax{}] & \CondKangTwoZeroInnerPass{} & \CondKangTwoZeroInnerEligMed{} / \CondKangTwoZeroOuterEligMed{} \\
 \bottomrule
 \end{tabular}
+\par\vspace{3pt}
+\parbox{0.96\linewidth}{\footnotesize\textbf{Q2 recall under marginal vs.\ conditional LODO at $\tau_D = 2.0$ (and $\tau_D = 1.5$ for small-$D$):} HCA Atrial CM \CondHcaAtrialTwoZeroMargRec\% $\to$ \CondHcaAtrialTwoZeroCondRec\%; HCA Myeloid \CondHcaMyeTwoZeroMargRec\% $\to$ \CondHcaMyeTwoZeroCondRec\%; Kang B \CondKangTwoZeroMargRec\% $\to$ \CondKangTwoZeroCondRec\%; Baron at $\tau_D = 1.5$ (\CondBaronOneFiveInnerPass{} inner passing donors, median \CondBaronOneFiveInnerEligMed{} inner / \CondBaronOneFiveOuterEligMed{} outer eligible cells): \CondBaronOneFiveMargRec\% $\to$ \CondBaronOneFiveCondRec\%.}
 \end{table}
 
 \begin{table}[!h]
 \centering
-\caption{Four-quadrant deployment evaluation on held-out outer-LODO predictions (donor means at $\alpha = 10\%$, inner-fold calibrated thresholds). VoteConf, InvRadius, and Random gates match the outer-query $D_{\mathrm{eff}} < 2$ abstention rate using thresholds calibrated on inner-LODO reference cells. Q1 Tot.\ Err.\ counts both misclassified known cells and missed novel cells accepted in Q1; Q1 Kn.\ Err.\ counts misclassified known cells only; Q2 PPV is the fraction of Q2 anomaly calls that are truly novel.}
+\caption{Fixed-threshold and exact per-donor equal-budget four-quadrant deployment evaluation on held-out outer-LODO predictions (donor means at $\alpha = 10\%$). Fixed-threshold rules report operational review burden (Q3+Q4 Rev.\ \%); exact-rank comparators route the identical unlabeled query count $m_{\mathrm{rev}} = \sum_i \mathbb{I}(D_{\mathrm{eff}}(x_i) < \tau_D)$ on every donor (zero test-label access; Random averaged over 20 draws per donor). Q2 PPV averages over donors with non-empty Q2 (count shown in brackets; micro-pooled PPV follows the same ranking). Cap.\ Kn.\ Err.\ and Cap.\ Miss.\ Nov.\ give the percentage of baseline Q1 known label errors and missed novel cells routed into Q3+Q4.}
 \label{tab:supp_deploy}
 \footnotesize
-\setlength{\tabcolsep}{2.7pt}
-\begin{tabular}{@{}llrrrrrrr@{}}
+\setlength{\tabcolsep}{1.9pt}
+\begin{tabular}{@{}llrrrrrrrr@{}}
 \toprule
-Cohort (novel) & Gate strategy & Q1 Cov. & Q1 Tot.\ Err. & Q1 Kn.\ Err. & Q2 FPR & Q2 Rec. & Q2 PPV & Q3+Q4 Rev. \\
- & & (\%) & (\%) & (\%) & (\%) & (\%) & (\%) & (\%) \\
+Cohort (novel) & Gate strategy & Q1 Cov. & Q1 Tot. & Q1 Kn. & Q2 Rec. & Q2 PPV & Q3+Q4 & Cap.\ Kn. & Cap.\ Miss. \\
+ & & (\%) & Err.\ (\%) & Err.\ (\%) & (\%) & (\%) [valid] & Rev.\ (\%) & Err.\ (\%) & Nov.\ (\%) \\
 \midrule
-\multirow{7}{*}{Baron (ductal)}
- & Anomaly-only (LODO) & \DepBaronAnomQOneCov{} & \DepBaronAnomQOneTotErr{} & \DepBaronAnomQOneKnErr{} & \DepBaronAnomQTwoFpr{} & \DepBaronAnomQTwoRec{} & \DepBaronAnomQTwoPpv{} & \DepBaronAnomRev{} \\
- & \textbf{$D_{\mathrm{eff}} \ge 2.0$ (default)} & \DepBaronDeffTwoQOneCov{} & \textbf{\DepBaronDeffTwoQOneTotErr{}} & \DepBaronDeffTwoQOneKnErr{} & \DepBaronDeffTwoQTwoFpr{} & \DepBaronDeffTwoQTwoRec{} & \DepBaronDeffTwoQTwoPpv{} & \DepBaronDeffTwoRev{} \\
- & $D_{\mathrm{eff}} \ge 1.5$ & \DepBaronDeffOneFiveQOneCov{} & \DepBaronDeffOneFiveQOneTotErr{} & \DepBaronDeffOneFiveQOneKnErr{} & \DepBaronDeffOneFiveQTwoFpr{} & \DepBaronDeffOneFiveQTwoRec{} & \textbf{\DepBaronDeffOneFiveQTwoPpv{}} & \DepBaronDeffOneFiveRev{} \\
- & donor-iLISI$_{30} \ge 2.0$ & \DepBaronLisiQOneCov{} & \DepBaronLisiQOneTotErr{} & \DepBaronLisiQOneKnErr{} & \DepBaronLisiQTwoFpr{} & \DepBaronLisiQTwoRec{} & \DepBaronLisiQTwoPpv{} & \DepBaronLisiRev{} \\
- & VoteConf (matched) & \DepBaronVoteQOneCov{} & \DepBaronVoteQOneTotErr{} & \textbf{\DepBaronVoteQOneKnErr{}} & \DepBaronVoteQTwoFpr{} & \DepBaronVoteQTwoRec{} & \DepBaronVoteQTwoPpv{} & \DepBaronVoteRev{} \\
- & InvRadius (matched) & \DepBaronInvRQOneCov{} & \DepBaronInvRQOneTotErr{} & \DepBaronInvRQOneKnErr{} & \DepBaronInvRQTwoFpr{} & \DepBaronInvRQTwoRec{} & \DepBaronInvRQTwoPpv{} & \DepBaronInvRRev{} \\
- & Random (matched) & \DepBaronRandQOneCov{} & \DepBaronRandQOneTotErr{} & \DepBaronRandQOneKnErr{} & \DepBaronRandQTwoFpr{} & \DepBaronRandQTwoRec{} & \DepBaronRandQTwoPpv{} & \DepBaronRandRev{} \\
+\multirow{9}{*}{Baron (ductal)}
+ & Anomaly-only (fixed) & \DepBaronAnomQOneCov{} & \DepBaronAnomQOneTotErr{} & \DepBaronAnomQOneKnErr{} & \DepBaronAnomQTwoRec{} & \DepBaronAnomQTwoPpv{} [\DepBaronAnomQTwoValid{}] & \DepBaronAnomRev{} & 0.0 & 0.0 \\
+ & \textbf{$D_{\mathrm{eff}} \ge 2.0$ (fixed)} & \DepBaronDeffTwoQOneCov{} & \textbf{\DepBaronDeffTwoQOneTotErr{}} & \DepBaronDeffTwoQOneKnErr{} & \textbf{\DepBaronDeffTwoQTwoRec{}} & \DepBaronDeffTwoQTwoPpv{} [\DepBaronDeffTwoQTwoValid{}] & \DepBaronDeffTwoRev{} & \DepBaronDeffTwoRevKnErr{} & \textbf{\DepBaronDeffTwoRevMissNov{}} \\
+ & donor-iLISI$_{30} \ge 2.0$ (fixed) & \DepBaronLisiQOneCov{} & \DepBaronLisiQOneTotErr{} & \DepBaronLisiQOneKnErr{} & \DepBaronLisiQTwoRec{} & \DepBaronLisiQTwoPpv{} [\DepBaronLisiQTwoValid{}] & \DepBaronLisiRev{} & \DepBaronLisiRevKnErr{} & \DepBaronLisiRevMissNov{} \\
+ & donor-iLISI$_{30}$ (exact $\tau{=}2$) & \DepBaronLisiEqQOneCov{} & \DepBaronLisiEqQOneTotErr{} & \DepBaronLisiEqQOneKnErr{} & \DepBaronLisiEqQTwoRec{} & \DepBaronLisiEqQTwoPpv{} [\DepBaronLisiEqQTwoValid{}] & \DepBaronLisiEqRev{} & \DepBaronLisiEqRevKnErr{} & \DepBaronLisiEqRevMissNov{} \\
+ & VoteConf (exact $\tau{=}2$) & \DepBaronVoteQOneCov{} & \DepBaronVoteQOneTotErr{} & \textbf{\DepBaronVoteQOneKnErr{}} & \DepBaronVoteQTwoRec{} & \DepBaronVoteQTwoPpv{} [\DepBaronVoteQTwoValid{}] & \DepBaronVoteRev{} & \textbf{\DepBaronVoteRevKnErr{}} & \DepBaronVoteRevMissNov{} \\
+ & InvRadius (exact $\tau{=}2$) & \DepBaronInvRQOneCov{} & \DepBaronInvRQOneTotErr{} & \DepBaronInvRQOneKnErr{} & \DepBaronInvRQTwoRec{} & \DepBaronInvRQTwoPpv{} [\DepBaronInvRQTwoValid{}] & \DepBaronInvRRev{} & \DepBaronInvRRevKnErr{} & \DepBaronInvRRevMissNov{} \\
+ & Random (exact $\tau{=}2$) & \DepBaronRandQOneCov{} & \DepBaronRandQOneTotErr{} & \DepBaronRandQOneKnErr{} & \DepBaronRandQTwoRec{} & \DepBaronRandQTwoPpv{} [\DepBaronRandQTwoValid{}] & \DepBaronRandRev{} & \DepBaronRandRevKnErr{} & \DepBaronRandRevMissNov{} \\
+ & \textbf{$D_{\mathrm{eff}} \ge 1.5$ (fixed)} & \DepBaronDeffOneFiveQOneCov{} & \DepBaronDeffOneFiveQOneTotErr{} & \DepBaronDeffOneFiveQOneKnErr{} & \textbf{\DepBaronDeffOneFiveQTwoRec{}} & \textbf{\DepBaronDeffOneFiveQTwoPpv{}} [\DepBaronDeffOneFiveQTwoValid{}] & \DepBaronDeffOneFiveRev{} & \DepBaronDeffOneFiveRevKnErr{} & \DepBaronDeffOneFiveRevMissNov{} \\
+ & VoteConf (exact $\tau{=}1.5$) & \DepBaronVoteOneFiveQOneCov{} & \DepBaronVoteOneFiveQOneTotErr{} & \DepBaronVoteOneFiveQOneKnErr{} & \DepBaronVoteOneFiveQTwoRec{} & \DepBaronVoteOneFiveQTwoPpv{} [\DepBaronVoteOneFiveQTwoValid{}] & \DepBaronVoteOneFiveRev{} & \DepBaronVoteOneFiveRevKnErr{} & \DepBaronVoteOneFiveRevMissNov{} \\
 \midrule
 \multirow{6}{*}{HCA (Atrial CM)}
- & Anomaly-only (LODO) & \DepHcaAtrialAnomQOneCov{} & \DepHcaAtrialAnomQOneTotErr{} & \DepHcaAtrialAnomQOneKnErr{} & \DepHcaAtrialAnomQTwoFpr{} & \DepHcaAtrialAnomQTwoRec{} & \DepHcaAtrialAnomQTwoPpv{} & \DepHcaAtrialAnomRev{} \\
- & \textbf{$D_{\mathrm{eff}} \ge 2.0$ (default)} & \DepHcaAtrialDeffTwoQOneCov{} & \DepHcaAtrialDeffTwoQOneTotErr{} & \DepHcaAtrialDeffTwoQOneKnErr{} & \DepHcaAtrialDeffTwoQTwoFpr{} & \DepHcaAtrialDeffTwoQTwoRec{} & \DepHcaAtrialDeffTwoQTwoPpv{} & \DepHcaAtrialDeffTwoRev{} \\
- & donor-iLISI$_{30} \ge 2.0$ & \DepHcaAtrialLisiQOneCov{} & \DepHcaAtrialLisiQOneTotErr{} & \DepHcaAtrialLisiQOneKnErr{} & \DepHcaAtrialLisiQTwoFpr{} & \DepHcaAtrialLisiQTwoRec{} & \DepHcaAtrialLisiQTwoPpv{} & \DepHcaAtrialLisiRev{} \\
- & VoteConf (matched) & \DepHcaAtrialVoteQOneCov{} & \textbf{\DepHcaAtrialVoteQOneTotErr{}} & \textbf{\DepHcaAtrialVoteQOneKnErr{}} & \DepHcaAtrialVoteQTwoFpr{} & \DepHcaAtrialVoteQTwoRec{} & \textbf{\DepHcaAtrialVoteQTwoPpv{}} & \DepHcaAtrialVoteRev{} \\
- & InvRadius (matched) & \DepHcaAtrialInvRQOneCov{} & \DepHcaAtrialInvRQOneTotErr{} & \DepHcaAtrialInvRQOneKnErr{} & \DepHcaAtrialInvRQTwoFpr{} & \DepHcaAtrialInvRQTwoRec{} & \DepHcaAtrialInvRQTwoPpv{} & \DepHcaAtrialInvRRev{} \\
- & Random (matched) & \DepHcaAtrialRandQOneCov{} & \DepHcaAtrialRandQOneTotErr{} & \DepHcaAtrialRandQOneKnErr{} & \DepHcaAtrialRandQTwoFpr{} & \DepHcaAtrialRandQTwoRec{} & \DepHcaAtrialRandQTwoPpv{} & \DepHcaAtrialRandRev{} \\
+ & Anomaly-only (fixed) & \DepHcaAtrialAnomQOneCov{} & \DepHcaAtrialAnomQOneTotErr{} & \DepHcaAtrialAnomQOneKnErr{} & \DepHcaAtrialAnomQTwoRec{} & \DepHcaAtrialAnomQTwoPpv{} [\DepHcaAtrialAnomQTwoValid{}] & \DepHcaAtrialAnomRev{} & 0.0 & 0.0 \\
+ & \textbf{$D_{\mathrm{eff}} \ge 2.0$ (fixed)} & \DepHcaAtrialDeffTwoQOneCov{} & \DepHcaAtrialDeffTwoQOneTotErr{} & \DepHcaAtrialDeffTwoQOneKnErr{} & \textbf{\DepHcaAtrialDeffTwoQTwoRec{}} & \DepHcaAtrialDeffTwoQTwoPpv{} [\DepHcaAtrialDeffTwoQTwoValid{}] & \DepHcaAtrialDeffTwoRev{} & \DepHcaAtrialDeffTwoRevKnErr{} & \DepHcaAtrialDeffTwoRevMissNov{} \\
+ & donor-iLISI$_{30} \ge 2.0$ (fixed) & \DepHcaAtrialLisiQOneCov{} & \DepHcaAtrialLisiQOneTotErr{} & \DepHcaAtrialLisiQOneKnErr{} & \DepHcaAtrialLisiQTwoRec{} & \DepHcaAtrialLisiQTwoPpv{} [\DepHcaAtrialLisiQTwoValid{}] & \DepHcaAtrialLisiRev{} & \DepHcaAtrialLisiRevKnErr{} & \DepHcaAtrialLisiRevMissNov{} \\
+ & VoteConf (exact $\tau{=}2$) & \DepHcaAtrialVoteQOneCov{} & \DepHcaAtrialVoteQOneTotErr{} & \textbf{\DepHcaAtrialVoteQOneKnErr{}} & \DepHcaAtrialVoteQTwoRec{} & \textbf{\DepHcaAtrialVoteQTwoPpv{}} [\DepHcaAtrialVoteQTwoValid{}] & \DepHcaAtrialVoteRev{} & \textbf{\DepHcaAtrialVoteRevKnErr{}} & \DepHcaAtrialVoteRevMissNov{} \\
+ & InvRadius (exact $\tau{=}2$) & \DepHcaAtrialInvRQOneCov{} & \textbf{\DepHcaAtrialInvRQOneTotErr{}} & \DepHcaAtrialInvRQOneKnErr{} & \DepHcaAtrialInvRQTwoRec{} & \DepHcaAtrialInvRQTwoPpv{} [\DepHcaAtrialInvRQTwoValid{}] & \DepHcaAtrialInvRRev{} & \DepHcaAtrialInvRRevKnErr{} & \DepHcaAtrialInvRRevMissNov{} \\
+ & Random (exact $\tau{=}2$) & \DepHcaAtrialRandQOneCov{} & \DepHcaAtrialRandQOneTotErr{} & \DepHcaAtrialRandQOneKnErr{} & \DepHcaAtrialRandQTwoRec{} & \DepHcaAtrialRandQTwoPpv{} [\DepHcaAtrialRandQTwoValid{}] & \DepHcaAtrialRandRev{} & \DepHcaAtrialRandRevKnErr{} & \DepHcaAtrialRandRevMissNov{} \\
 \midrule
 \multirow{6}{*}{HCA (Myeloid)}
- & Anomaly-only (LODO) & \DepHcaMyeAnomQOneCov{} & \DepHcaMyeAnomQOneTotErr{} & \DepHcaMyeAnomQOneKnErr{} & \DepHcaMyeAnomQTwoFpr{} & \DepHcaMyeAnomQTwoRec{} & \DepHcaMyeAnomQTwoPpv{} & \DepHcaMyeAnomRev{} \\
- & \textbf{$D_{\mathrm{eff}} \ge 2.0$ (default)} & \DepHcaMyeDeffTwoQOneCov{} & \DepHcaMyeDeffTwoQOneTotErr{} & \DepHcaMyeDeffTwoQOneKnErr{} & \DepHcaMyeDeffTwoQTwoFpr{} & \textbf{\DepHcaMyeDeffTwoQTwoRec{}} & \DepHcaMyeDeffTwoQTwoPpv{} & \DepHcaMyeDeffTwoRev{} \\
- & donor-iLISI$_{30} \ge 2.0$ & \DepHcaMyeLisiQOneCov{} & \DepHcaMyeLisiQOneTotErr{} & \DepHcaMyeLisiQOneKnErr{} & \DepHcaMyeLisiQTwoFpr{} & \DepHcaMyeLisiQTwoRec{} & \DepHcaMyeLisiQTwoPpv{} & \DepHcaMyeLisiRev{} \\
- & VoteConf (matched) & \DepHcaMyeVoteQOneCov{} & \textbf{\DepHcaMyeVoteQOneTotErr{}} & \textbf{\DepHcaMyeVoteQOneKnErr{}} & \DepHcaMyeVoteQTwoFpr{} & \DepHcaMyeVoteQTwoRec{} & \DepHcaMyeVoteQTwoPpv{} & \DepHcaMyeVoteRev{} \\
- & InvRadius (matched) & \DepHcaMyeInvRQOneCov{} & \DepHcaMyeInvRQOneTotErr{} & \DepHcaMyeInvRQOneKnErr{} & \DepHcaMyeInvRQTwoFpr{} & \DepHcaMyeInvRQTwoRec{} & \DepHcaMyeInvRQTwoPpv{} & \DepHcaMyeInvRRev{} \\
- & Random (matched) & \DepHcaMyeRandQOneCov{} & \DepHcaMyeRandQOneTotErr{} & \DepHcaMyeRandQOneKnErr{} & \DepHcaMyeRandQTwoFpr{} & \DepHcaMyeRandQTwoRec{} & \DepHcaMyeRandQTwoPpv{} & \DepHcaMyeRandRev{} \\
+ & Anomaly-only (fixed) & \DepHcaMyeAnomQOneCov{} & \DepHcaMyeAnomQOneTotErr{} & \DepHcaMyeAnomQOneKnErr{} & \DepHcaMyeAnomQTwoRec{} & \DepHcaMyeAnomQTwoPpv{} [\DepHcaMyeAnomQTwoValid{}] & \DepHcaMyeAnomRev{} & 0.0 & 0.0 \\
+ & \textbf{$D_{\mathrm{eff}} \ge 2.0$ (fixed)} & \DepHcaMyeDeffTwoQOneCov{} & \DepHcaMyeDeffTwoQOneTotErr{} & \DepHcaMyeDeffTwoQOneKnErr{} & \textbf{\DepHcaMyeDeffTwoQTwoRec{}} & \DepHcaMyeDeffTwoQTwoPpv{} [\DepHcaMyeDeffTwoQTwoValid{}] & \DepHcaMyeDeffTwoRev{} & \DepHcaMyeDeffTwoRevKnErr{} & \DepHcaMyeDeffTwoRevMissNov{} \\
+ & donor-iLISI$_{30} \ge 2.0$ (fixed) & \DepHcaMyeLisiQOneCov{} & \DepHcaMyeLisiQOneTotErr{} & \DepHcaMyeLisiQOneKnErr{} & \DepHcaMyeLisiQTwoRec{} & \DepHcaMyeLisiQTwoPpv{} [\DepHcaMyeLisiQTwoValid{}] & \DepHcaMyeLisiRev{} & \DepHcaMyeLisiRevKnErr{} & \DepHcaMyeLisiRevMissNov{} \\
+ & VoteConf (exact $\tau{=}2$) & \DepHcaMyeVoteQOneCov{} & \textbf{\DepHcaMyeVoteQOneTotErr{}} & \textbf{\DepHcaMyeVoteQOneKnErr{}} & \DepHcaMyeVoteQTwoRec{} & \DepHcaMyeVoteQTwoPpv{} [\DepHcaMyeVoteQTwoValid{}] & \DepHcaMyeVoteRev{} & \textbf{\DepHcaMyeVoteRevKnErr{}} & \DepHcaMyeVoteRevMissNov{} \\
+ & InvRadius (exact $\tau{=}2$) & \DepHcaMyeInvRQOneCov{} & \DepHcaMyeInvRQOneTotErr{} & \DepHcaMyeInvRQOneKnErr{} & \DepHcaMyeInvRQTwoRec{} & \DepHcaMyeInvRQTwoPpv{} [\DepHcaMyeInvRQTwoValid{}] & \DepHcaMyeInvRRev{} & \DepHcaMyeInvRRevKnErr{} & \DepHcaMyeInvRRevMissNov{} \\
+ & Random (exact $\tau{=}2$) & \DepHcaMyeRandQOneCov{} & \DepHcaMyeRandQOneTotErr{} & \DepHcaMyeRandQOneKnErr{} & \DepHcaMyeRandQTwoRec{} & \DepHcaMyeRandQTwoPpv{} [\DepHcaMyeRandQTwoValid{}] & \DepHcaMyeRandRev{} & \DepHcaMyeRandRevKnErr{} & \DepHcaMyeRandRevMissNov{} \\
 \midrule
 \multirow{6}{*}{Kang (B cells)}
- & Anomaly-only (LODO) & \DepKangAnomQOneCov{} & \DepKangAnomQOneTotErr{} & \DepKangAnomQOneKnErr{} & \DepKangAnomQTwoFpr{} & \DepKangAnomQTwoRec{} & \DepKangAnomQTwoPpv{} & \DepKangAnomRev{} \\
- & \textbf{$D_{\mathrm{eff}} \ge 2.0$ (default)} & \DepKangDeffTwoQOneCov{} & \DepKangDeffTwoQOneTotErr{} & \DepKangDeffTwoQOneKnErr{} & \DepKangDeffTwoQTwoFpr{} & \textbf{\DepKangDeffTwoQTwoRec{}} & \DepKangDeffTwoQTwoPpv{} & \DepKangDeffTwoRev{} \\
- & donor-iLISI$_{30} \ge 2.0$ & \DepKangLisiQOneCov{} & \DepKangLisiQOneTotErr{} & \DepKangLisiQOneKnErr{} & \DepKangLisiQTwoFpr{} & \DepKangLisiQTwoRec{} & \DepKangLisiQTwoPpv{} & \DepKangLisiRev{} \\
- & VoteConf (matched) & \DepKangVoteQOneCov{} & \DepKangVoteQOneTotErr{} & \DepKangVoteQOneKnErr{} & \DepKangVoteQTwoFpr{} & \DepKangVoteQTwoRec{} & \DepKangVoteQTwoPpv{} & \DepKangVoteRev{} \\
- & InvRadius (matched) & \DepKangInvRQOneCov{} & \DepKangInvRQOneTotErr{} & \DepKangInvRQOneKnErr{} & \DepKangInvRQTwoFpr{} & \DepKangInvRQTwoRec{} & \DepKangInvRQTwoPpv{} & \DepKangInvRRev{} \\
- & Random (matched) & \DepKangRandQOneCov{} & \DepKangRandQOneTotErr{} & \DepKangRandQOneKnErr{} & \DepKangRandQTwoFpr{} & \DepKangRandQTwoRec{} & \DepKangRandQTwoPpv{} & \DepKangRandRev{} \\
+ & Anomaly-only (fixed) & \DepKangAnomQOneCov{} & \DepKangAnomQOneTotErr{} & \DepKangAnomQOneKnErr{} & \DepKangAnomQTwoRec{} & \DepKangAnomQTwoPpv{} [\DepKangAnomQTwoValid{}] & \DepKangAnomRev{} & 0.0 & 0.0 \\
+ & \textbf{$D_{\mathrm{eff}} \ge 2.0$ (fixed)} & \DepKangDeffTwoQOneCov{} & \DepKangDeffTwoQOneTotErr{} & \DepKangDeffTwoQOneKnErr{} & \textbf{\DepKangDeffTwoQTwoRec{}} & \DepKangDeffTwoQTwoPpv{} [\DepKangDeffTwoQTwoValid{}] & \DepKangDeffTwoRev{} & \DepKangDeffTwoRevKnErr{} & \DepKangDeffTwoRevMissNov{} \\
+ & donor-iLISI$_{30} \ge 2.0$ (fixed) & \DepKangLisiQOneCov{} & \DepKangLisiQOneTotErr{} & \DepKangLisiQOneKnErr{} & \DepKangLisiQTwoRec{} & \DepKangLisiQTwoPpv{} [\DepKangLisiQTwoValid{}] & \DepKangLisiRev{} & \DepKangLisiRevKnErr{} & \DepKangLisiRevMissNov{} \\
+ & VoteConf (exact $\tau{=}2$) & \DepKangVoteQOneCov{} & \DepKangVoteQOneTotErr{} & \DepKangVoteQOneKnErr{} & \DepKangVoteQTwoRec{} & \DepKangVoteQTwoPpv{} [\DepKangVoteQTwoValid{}] & \DepKangVoteRev{} & \DepKangVoteRevKnErr{} & \DepKangVoteRevMissNov{} \\
+ & InvRadius (exact $\tau{=}2$) & \DepKangInvRQOneCov{} & \DepKangInvRQOneTotErr{} & \DepKangInvRQOneKnErr{} & \DepKangInvRQTwoRec{} & \DepKangInvRQTwoPpv{} [\DepKangInvRQTwoValid{}] & \DepKangInvRRev{} & \DepKangInvRRevKnErr{} & \DepKangInvRRevMissNov{} \\
+ & Random (exact $\tau{=}2$) & \DepKangRandQOneCov{} & \DepKangRandQOneTotErr{} & \DepKangRandQOneKnErr{} & \DepKangRandQTwoRec{} & \DepKangRandQTwoPpv{} [\DepKangRandQTwoValid{}] & \DepKangRandRev{} & \DepKangRandRevKnErr{} & \DepKangRandRevMissNov{} \\
 \midrule
-\multicolumn{9}{@{}l}{\textbf{Baron per-donor breakdown ($D_{\mathrm{eff}} \ge 2.0$):}} \\
-\multicolumn{9}{@{}l}{human1: Q1 cov \DepBaronHOneQOneCov\%, Tot.\ Err.\ \DepBaronHOneQOneTotErr\%, Q2 Rec.\ \DepBaronHOneQTwoRec\%, PPV \DepBaronHOneQTwoPpv\%, Rev.\ \DepBaronHOneRev\%.} \\
-\multicolumn{9}{@{}l}{human2: Q1 cov \DepBaronHTwoQOneCov\%, Tot.\ Err.\ \DepBaronHTwoQOneTotErr\%, Q2 Rec.\ \DepBaronHTwoQTwoRec\%, PPV \DepBaronHTwoQTwoPpv\%, Rev.\ \DepBaronHTwoRev\%.} \\
-\multicolumn{9}{@{}l}{human3: Q1 cov \DepBaronHThreeQOneCov\%, Tot.\ Err.\ \DepBaronHThreeQOneTotErr\%, Q2 Rec.\ \DepBaronHThreeQTwoRec\%, PPV \DepBaronHThreeQTwoPpv\%, Rev.\ \DepBaronHThreeRev\%.} \\
-\multicolumn{9}{@{}l}{human4: Q1 cov \DepBaronHFourQOneCov\%, Tot.\ Err.\ \DepBaronHFourQOneTotErr\%, Q2 Rec.\ \DepBaronHFourQTwoRec\%, PPV \DepBaronHFourQTwoPpv\%, Rev.\ \DepBaronHFourRev\%.} \\
+\multicolumn{10}{@{}l}{\textbf{Baron per-donor breakdown ($D_{\mathrm{eff}} \ge 2.0$):}} \\
+\multicolumn{10}{@{}l}{human1: Q1 cov \DepBaronHOneQOneCov\%, Tot.\ Err.\ \DepBaronHOneQOneTotErr\%, Q2 Rec.\ \DepBaronHOneQTwoRec\%, PPV \DepBaronHOneQTwoPpv\%, Rev.\ \DepBaronHOneRev\%.} \\
+\multicolumn{10}{@{}l}{human2: Q1 cov \DepBaronHTwoQOneCov\%, Tot.\ Err.\ \DepBaronHTwoQOneTotErr\%, Q2 Rec.\ \DepBaronHTwoQTwoRec\%, PPV \DepBaronHTwoQTwoPpv\%, Rev.\ \DepBaronHTwoRev\%.} \\
+\multicolumn{10}{@{}l}{human3: Q1 cov \DepBaronHThreeQOneCov\%, Tot.\ Err.\ \DepBaronHThreeQOneTotErr\%, Q2 Rec.\ \DepBaronHThreeQTwoRec\%, PPV \DepBaronHThreeQTwoPpv\%, Rev.\ \DepBaronHThreeRev\%.} \\
+\multicolumn{10}{@{}l}{human4: Q1 cov \DepBaronHFourQOneCov\%, Tot.\ Err.\ \DepBaronHFourQOneTotErr\%, Q2 Rec.\ \DepBaronHFourQTwoRec\%, PPV \DepBaronHFourQTwoPpv\%, Rev.\ \DepBaronHFourRev\%.} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -517,22 +534,22 @@ Cohort (novel) & Gate strategy & Q1 Cov. & Q1 Tot.\ Err. & Q1 Kn.\ Err. & Q2 FPR
 
 \begin{table}[!h]
 \centering
-\caption{Per-donor FPR / proxy-FPR dispersion across all \NTotalDonors{} donors at $\alpha = 10\%$ (median [Q25--Q75], maximum, and counts of donors exceeding 10\% or 15\%).}
+\caption{Per-donor FPR / proxy-FPR dispersion and mean absolute deviation (MAE) from nominal 10\% across all \NTotalDonors{} donors at $\alpha = 10\%$ (median [Q25--Q75], MAE in percentage points, maximum, and counts of donors exceeding 10\% or 15\%).}
 \label{tab:supp_disp}
 \footnotesize
-\setlength{\tabcolsep}{3.0pt}
-\begin{tabular}{@{}lrrrrrrr@{}}
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
 \toprule
-Stratum ($D$) & Cell LOO & Nested LODO & LODO & LODO & LODO & Sup.\ FPR & Sup.\ \\
- & Med [IQR] (\%) & Med [IQR] (\%) & Max (\%) & $>10\%$ & $>15\%$ & Med [IQR] (\%) & Max (\%) \\
+Stratum ($D$) & Cell LOO & Nested LODO & Cell / LODO & LODO & LODO & LODO & Sup.\ FPR & Sup. \\
+ & Med [IQR] (\%) & Med [IQR] (\%) & MAE$_{10}$ (pp) & Max (\%) & $>10\%$ & $>15\%$ & Med [IQR] (\%) & Max (\%) \\
 \midrule
-Baron (4) & \DispBaronCellMed{} [\DispBaronCellQTwentyFive{}--\DispBaronCellQSeventyFive{}] & \DispBaronLodoMed{} [\DispBaronLodoQTwentyFive{}--\DispBaronLodoQSeventyFive{}] & \DispBaronLodoMax{} & \DispBaronLodoNGtTen{}/4 & \DispBaronLodoNGtFifteen{}/4 & \DispBaronSupMed{} [\DispBaronSupQTwentyFive{}--\DispBaronSupQSeventyFive{}] & \DispBaronSupMax{} \\
-HCA nuclei (14) & \DispHcaCellMed{} [\DispHcaCellQTwentyFive{}--\DispHcaCellQSeventyFive{}] & \DispHcaLodoMed{} [\DispHcaLodoQTwentyFive{}--\DispHcaLodoQSeventyFive{}] & \DispHcaLodoMax{} & \DispHcaLodoNGtTen{}/14 & \DispHcaLodoNGtFifteen{}/14 & \DispHcaSupMed{} [\DispHcaSupQTwentyFive{}--\DispHcaSupQSeventyFive{}] & \DispHcaSupMax{} \\
-Lee Healthy (4, proxy) & \DispLeeHCellMed{} [\DispLeeHCellQTwentyFive{}--\DispLeeHCellQSeventyFive{}] & \DispLeeHLodoMed{} [\DispLeeHLodoQTwentyFive{}--\DispLeeHLodoQSeventyFive{}] & \DispLeeHLodoMax{} & \DispLeeHLodoNGtTen{}/4 & \DispLeeHLodoNGtFifteen{}/4 & \DispLeeHSupMed{} [\DispLeeHSupQTwentyFive{}--\DispLeeHSupQSeventyFive{}] & \DispLeeHSupMax{} \\
-Lee Mild (4, proxy) & \DispLeeMCellMed{} [\DispLeeMCellQTwentyFive{}--\DispLeeMCellQSeventyFive{}] & \DispLeeMLodoMed{} [\DispLeeMLodoQTwentyFive{}--\DispLeeMLodoQSeventyFive{}] & \DispLeeMLodoMax{} & \DispLeeMLodoNGtTen{}/4 & \DispLeeMLodoNGtFifteen{}/4 & \DispLeeMSupMed{} [\DispLeeMSupQTwentyFive{}--\DispLeeMSupQSeventyFive{}] & \DispLeeMSupMax{} \\
-Kang (8) & \DispKangCellMed{} [\DispKangCellQTwentyFive{}--\DispKangCellQSeventyFive{}] & \DispKangLodoMed{} [\DispKangLodoQTwentyFive{}--\DispKangLodoQSeventyFive{}] & \DispKangLodoMax{} & \DispKangLodoNGtTen{}/8 & \DispKangLodoNGtFifteen{}/8 & \DispKangSupMed{} [\DispKangSupQTwentyFive{}--\DispKangSupQSeventyFive{}] & \DispKangSupMax{} \\
-\textbf{Pooled 26 sep.} & \DispSepCellMed{} [\DispSepCellQTwentyFive{}--\DispSepCellQSeventyFive{}] & \textbf{\DispSepLodoMed{}} [\DispSepLodoQTwentyFive{}--\DispSepLodoQSeventyFive{}] & \DispSepLodoMax{} & \DispSepLodoNGtTen{}/26 & \DispSepLodoNGtFifteen{}/26 & \DispSepSupMed{} [\DispSepSupQTwentyFive{}--\DispSepSupQSeventyFive{}] & \DispSepSupMax{} \\
-\textbf{Pooled all 34} & \DispAllCellMed{} [\DispAllCellQTwentyFive{}--\DispAllCellQSeventyFive{}] & \textbf{\DispAllLodoMed{}} [\DispAllLodoQTwentyFive{}--\DispAllLodoQSeventyFive{}] & \DispAllLodoMax{} & \DispAllLodoNGtTen{}/34 & \DispAllLodoNGtFifteen{}/34 & \DispAllSupMed{} [\DispAllSupQTwentyFive{}--\DispAllSupQSeventyFive{}] & \DispAllSupMax{} \\
+Baron (4) & \DispBaronCellMed{} [\DispBaronCellQTwentyFive{}--\DispBaronCellQSeventyFive{}] & \DispBaronLodoMed{} [\DispBaronLodoQTwentyFive{}--\DispBaronLodoQSeventyFive{}] & \DispBaronCellMae{} / \textbf{\DispBaronLodoMae{}} & \DispBaronLodoMax{} & \DispBaronLodoNGtTen{}/4 & \DispBaronLodoNGtFifteen{}/4 & \DispBaronSupMed{} [\DispBaronSupQTwentyFive{}--\DispBaronSupQSeventyFive{}] & \DispBaronSupMax{} \\
+HCA nuclei (14) & \DispHcaCellMed{} [\DispHcaCellQTwentyFive{}--\DispHcaCellQSeventyFive{}] & \DispHcaLodoMed{} [\DispHcaLodoQTwentyFive{}--\DispHcaLodoQSeventyFive{}] & \DispHcaCellMae{} / \DispHcaLodoMae{} & \DispHcaLodoMax{} & \DispHcaLodoNGtTen{}/14 & \DispHcaLodoNGtFifteen{}/14 & \DispHcaSupMed{} [\DispHcaSupQTwentyFive{}--\DispHcaSupQSeventyFive{}] & \DispHcaSupMax{} \\
+Lee Healthy (4, proxy) & \DispLeeHCellMed{} [\DispLeeHCellQTwentyFive{}--\DispLeeHCellQSeventyFive{}] & \DispLeeHLodoMed{} [\DispLeeHLodoQTwentyFive{}--\DispLeeHLodoQSeventyFive{}] & \DispLeeHCellMae{} / \DispLeeHLodoMae{} & \DispLeeHLodoMax{} & \DispLeeHLodoNGtTen{}/4 & \DispLeeHLodoNGtFifteen{}/4 & \DispLeeHSupMed{} [\DispLeeHSupQTwentyFive{}--\DispLeeHSupQSeventyFive{}] & \DispLeeHSupMax{} \\
+Lee Mild (4, proxy) & \DispLeeMCellMed{} [\DispLeeMCellQTwentyFive{}--\DispLeeMCellQSeventyFive{}] & \DispLeeMLodoMed{} [\DispLeeMLodoQTwentyFive{}--\DispLeeMLodoQSeventyFive{}] & \DispLeeMCellMae{} / \textbf{\DispLeeMLodoMae{}} & \DispLeeMLodoMax{} & \DispLeeMLodoNGtTen{}/4 & \DispLeeMLodoNGtFifteen{}/4 & \DispLeeMSupMed{} [\DispLeeMSupQTwentyFive{}--\DispLeeMSupQSeventyFive{}] & \DispLeeMSupMax{} \\
+Kang (8) & \DispKangCellMed{} [\DispKangCellQTwentyFive{}--\DispKangCellQSeventyFive{}] & \DispKangLodoMed{} [\DispKangLodoQTwentyFive{}--\DispKangLodoQSeventyFive{}] & \DispKangCellMae{} / \textbf{\DispKangLodoMae{}} & \DispKangLodoMax{} & \DispKangLodoNGtTen{}/8 & \DispKangLodoNGtFifteen{}/8 & \DispKangSupMed{} [\DispKangSupQTwentyFive{}--\DispKangSupQSeventyFive{}] & \DispKangSupMax{} \\
+\textbf{Pooled 26 sep.} & \DispSepCellMed{} [\DispSepCellQTwentyFive{}--\DispSepCellQSeventyFive{}] & \textbf{\DispSepLodoMed{}} [\DispSepLodoQTwentyFive{}--\DispSepLodoQSeventyFive{}] & \DispSepCellMae{} / \textbf{\DispSepLodoMae{}} & \DispSepLodoMax{} & \DispSepLodoNGtTen{}/26 & \DispSepLodoNGtFifteen{}/26 & \DispSepSupMed{} [\DispSepSupQTwentyFive{}--\DispSepSupQSeventyFive{}] & \DispSepSupMax{} \\
+\textbf{Pooled all 34} & \DispAllCellMed{} [\DispAllCellQTwentyFive{}--\DispAllCellQSeventyFive{}] & \textbf{\DispAllLodoMed{}} [\DispAllLodoQTwentyFive{}--\DispAllLodoQSeventyFive{}] & \DispAllCellMae{} / \textbf{\DispAllLodoMae{}} & \DispAllLodoMax{} & \DispAllLodoNGtTen{}/34 & \DispAllLodoNGtFifteen{}/34 & \DispAllSupMed{} [\DispAllSupQTwentyFive{}--\DispAllSupQSeventyFive{}] & \DispAllSupMax{} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -627,11 +644,15 @@ Analysis & Stratum & Flagged & Unflagged & Strat.\ diff. & Flagged & Unflagged &
  & B cells (\textit{MS4A1}$^+$) & \CovExclBFlagIsg{} & \CovExclBUnflagIsg{} & \CovExclBIsgUmiDiff{} (\CovExclBIsgUmiUp{}) & \CovExclBFlagInfl{} & \CovExclBUnflagInfl{} & \CovExclBInflUmiDiff{} (\CovExclBInflUmiUp{}) \\
  & Other (\textit{PPBP}/\textit{PF4} rich) & \CovExclOthFlagIsg{} & \CovExclOthUnflagIsg{} & \CovExclOthIsgUmiDiff{} (\CovExclOthIsgUmiUp{}) & \CovExclOthFlagInfl{} & \CovExclOthUnflagInfl{} & \CovExclOthInflUmiDiff{} (\CovExclOthInflUmiUp{}) \\
 \midrule
-\multicolumn{8}{@{}l}{\textbf{Platelet- \& low-UMI-filtered sensitivity (excluding \textit{PPBP}/\textit{PF4} $> 1$ and $\mathrm{UMI} < 1{,}000$ in both Healthy \& Severe):}} \\
-\multicolumn{8}{@{}l}{Default PCA: Healthy LODO \CovPltFiltDefHlthMean\% vs.\ Severe \textbf{\CovPltFiltDefSevMean\%} (range \CovPltFiltDefSevMin\%--\CovPltFiltDefSevMax\%, 4/4 $>$ Healthy mean).} \\
-\multicolumn{8}{@{}l}{Feature-Excluded PCA: Healthy LODO \CovPltFiltExclHlthMean\% vs.\ Severe \textbf{\CovPltFiltExclSevMean\%} (range \CovPltFiltExclSevMin\%--\CovPltFiltExclSevMax\%, 4/4 $>$ Healthy mean).} \\
+\multicolumn{8}{@{}l}{\textbf{QC-filtered sensitivity (excluding \textit{PPBP}/\textit{PF4} $> 1$ and $\mathrm{UMI} < 1{,}000$ in both Healthy \& Severe):}} \\
+\multicolumn{8}{@{}l}{4D Healthy ref.\ (Default PCA): Healthy LODO mean \CovPltFiltDefHlthMean\% (med.\ \CovPltFiltDefHlthMed\%, range \CovPltFiltDefHlthMin\%--\CovPltFiltDefHlthMax\%) vs.\ Severe mean \CovPltFiltDefSevMean\%} \\
+\multicolumn{8}{@{}l}{\quad (med.\ \CovPltFiltDefSevMed\%, leave-SW119-out \CovPltFiltDefSevNoNineMean\%; per patient: SW103 \CovPltFiltDefOneOhThree\%, SW117 \CovPltFiltDefOneOneSeven\%, SW118 \CovPltFiltDefOneOneEight\%, SW119 \CovPltFiltDefOneOneNine\%).} \\
+\multicolumn{8}{@{}l}{4D Healthy ref.\ (Feature-Excluded PCA): Healthy mean \CovPltFiltExclHlthMean\% (med.\ \CovPltFiltExclHlthMed\%) vs.\ Severe mean \CovPltFiltExclSevMean\% (med.\ \CovPltFiltExclSevMed\%, leave-SW119-out \CovPltFiltExclSevNoNineMean\%).} \\
+\multicolumn{8}{@{}l}{\textbf{QC-filtered matched 3-donor Healthy reference (4 LODO folds $\times$ 4 filtered severe patients):}} \\
+\multicolumn{8}{@{}l}{Default PCA: Healthy \CovPltFiltThreeDDefHlthMean\% vs.\ Severe mean \CovPltFiltThreeDDefSevMean\% (med.\ \CovPltFiltThreeDDefSevMed\%, leave-SW119-out \CovPltFiltThreeDDefSevNoNineMean\%; \CovPltFiltThreeDDefFoldPairsGt{} fold-patient pairs $>$ Healthy).} \\
+\multicolumn{8}{@{}l}{Feature-Excluded PCA: Healthy \CovPltFiltThreeDExclHlthMean\% vs.\ Severe mean \CovPltFiltThreeDExclSevMean\% (med.\ \CovPltFiltThreeDExclSevMed\%, leave-SW119-out \CovPltFiltThreeDExclSevNoNineMean\%; \CovPltFiltThreeDExclFoldPairsGt{} pairs $>$ Healthy).} \\
 \midrule
-\multicolumn{8}{@{}l}{\textbf{Matched 3-donor Healthy reference sensitivity (4 folds $\times$ 4 severe patients, unfiltered):}} \\
+\multicolumn{8}{@{}l}{\textbf{Unfiltered matched 3-donor Healthy reference (4 folds $\times$ 4 severe patients):}} \\
 \multicolumn{8}{@{}l}{Default PCA: Healthy held-out proxy FPR \CovThreeDDefHlthMean\% vs.\ Severe query flag rate \CovThreeDDefSevMean\% (range \CovThreeDDefSevMin\%--\CovThreeDDefSevMax\%).} \\
 \multicolumn{8}{@{}l}{Feature-Excluded PCA: Healthy held-out proxy FPR \CovThreeDExclHlthMean\% vs.\ Severe query flag rate \CovThreeDExclSevMean\% (range \CovThreeDExclSevMin\%--\CovThreeDExclSevMax\%).} \\
 \bottomrule
