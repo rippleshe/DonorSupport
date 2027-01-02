@@ -115,7 +115,7 @@ def main() -> None:
     ax_a.set_xlim(-0.5, 42.0)
     ax_a.set_ylim(-0.62, 4.55)
     ax_a.set_xticks([0, 10, 20, 30, 40])
-    ax_a.set_xlabel("Per-donor FPR (%) at $\\alpha = 10\\%$", fontsize=FS_LABEL)
+    ax_a.set_xlabel("Per-donor FPR / proxy FPR (%) at $\\alpha = 10\\%$", fontsize=FS_LABEL)
     ax_a.set_title("Per-donor FPR across 34 donors", fontsize=FS_TITLE, pad=36.0)
     h_cell = plt.Line2D([], [], color="none", marker="o", ms=4.8, markerfacecolor="white", markeredgecolor=C_FAIL, markeredgewidth=0.95)
     h_lodo = plt.Line2D([], [], color="none", marker="o", ms=4.8, markerfacecolor=C_PASS, markeredgecolor=INK, markeredgewidth=0.45)
@@ -165,7 +165,7 @@ def main() -> None:
         y_top = max(max(f_vals), max(u_vals)) * 1.18
         ax.set_ylim(0, y_top)
 
-    _plot_paired_bio(ax_b1, "All_PBMC", "infl_mean", hlth_infl, "Inflammation score", "All PBMC")
+    _plot_paired_bio(ax_b1, "All_PBMC", "infl_mean", hlth_infl, "Inflammation score", "All PBMC (unfiltered)")
     _plot_paired_bio(ax_b2, "T_cell", "isg_mean", hlth_t_isg, "IFN / ISG score", "$\\mathit{CD3D}^+$ T cells")
 
     h_pats = [

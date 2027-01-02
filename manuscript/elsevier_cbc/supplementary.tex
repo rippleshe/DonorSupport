@@ -121,7 +121,7 @@ Let $\bar{P}_D = \sum_{d=1}^{D} \omega_d P_d$ ($\omega_d > 0$, $\sum_d \omega_d 
 For any query point $z \in \mathbb{R}^{p}$ and $D$-donor reference $\mathcal{R}$ (with support neighborhood $k_{\mathrm{bw}}$ chosen independently of anomaly scoring size $k$):
 \begin{enumerate}
     \item $1 \le D_{\mathrm{eff}}(z) = (\sum_{d=1}^{D} p_d(z)^2)^{-1} \le \min(D, k_{\mathrm{bw}}) \le D$. Because every Gaussian kernel weight $w_j(z) > 0$ is strictly positive, $D_{\mathrm{eff}}(z) = 1$ iff all $k_{\mathrm{bw}}$ neighbors belong to one donor, and $D_{\mathrm{eff}}(z) = r$ whenever $r \le \min(D, k_{\mathrm{bw}})$ donors share uniform local weight $1/r$. In particular, when $D = 2$, $D_{\mathrm{eff}}(z) \le 2$ with equality iff $p_1 = p_2 = 0.5$ (attained only when the two donors receive equal kernel weight; e.g., $p_1 = 0.51, p_2 = 0.49$ yields $D_{\mathrm{eff}} \approx 1.9992 < 2$). Empirically, $D_{\mathrm{eff}}(z) < 1.5$ aligns closely with top-1 local donor share $\ge 80\%$, though the two criteria differ at the boundary (e.g., $(0.80, 0.20)$ gives $D_{\mathrm{eff}} = 1.47$, whereas $(0.80, 0.10, 0.10)$ gives $D_{\mathrm{eff}} = 1.52$).
-    \item For any scalar $c > 0$ such that both $\tilde{d}(z)$ and $c\tilde{d}(z)$ exceed the $10^{-12}$ zero-distance floor (assuming no distance tie at the $k_{\mathrm{bw}}$-th neighbor boundary, or a scale-invariant tie-breaker), transforming $(Z_{\mathrm{ref}}, z) \mapsto (c Z_{\mathrm{ref}}, c z)$ preserves $k_{\mathrm{bw}}$-NN indices and leaves $D_{\mathrm{eff}}(z)$ and $N_{\mathrm{Kish}}(z)$ strictly invariant.
+    \item For any scalar $\gamma > 0$ such that both $\tilde{d}(z)$ and $\gamma\tilde{d}(z)$ exceed the $10^{-12}$ zero-distance floor (assuming no distance tie at the $k_{\mathrm{bw}}$-th neighbor boundary, or a scale-invariant tie-breaker), transforming $(Z_{\mathrm{ref}}, z) \mapsto (\gamma Z_{\mathrm{ref}}, \gamma z)$ preserves $k_{\mathrm{bw}}$-NN indices and leaves $D_{\mathrm{eff}}(z)$ and $N_{\mathrm{Kish}}(z)$ strictly invariant.
     \item Fix $\alpha \in (0, 1)$, let $\phi: \mathbb{R}^G \to \mathbb{R}^p$ be a \emph{fixed} embedding independent of the reference and test donors, and let $s(z; \mathcal{R})$ be a set-monotone $k$-NN distance detector ($s(z; \mathcal{R}) \le s(z; \mathcal{R}')$ whenever $\mathcal{R}' \subset \mathcal{R}$ and $|\mathcal{R}'| \ge k$). Under a two-level hierarchical donor model \citep{dunn2023hierarchical,lee2026distribution} where donor pairs $(n_d, P_d)$ for $d = 1,\dots,D$ and $(n_{D+1}, P_{D+1})$ (the test donor) are exchangeable (in particular i.i.d.\ from $\Pi$) with $n_d \ge 1$ and $|\mathcal{R}_{-d}| \ge k$ almost surely and each donor's $n_d$ cells are drawn i.i.d.\ from $P_d$, let $q_{\alpha}^{\mathrm{LODO}} = \inf\{t \in \mathbb{R} : \widehat{F}_{\mathrm{LODO}}(t) \ge 1 - \alpha\}$ be the unadjusted equal-donor-weighted LODO empirical $(1-\alpha)$-quantile. Then, for every finite $D \ge 2$:
     \begin{equation}
         \mathbb{E}\!\left[\mathrm{FPR}_{\mathrm{test}}\!\left(q_{\alpha}^{\mathrm{LODO}}\right)\right]
@@ -132,7 +132,7 @@ For any query point $z \in \mathbb{R}^{p}$ and $D$-donor reference $\mathcal{R}$
 \end{proposition}
 
 \begin{proof}
-For Part~(1), $\sum_{d=1}^{D} p_d(z)^2 \le (\sum_{d=1}^{D} p_d(z))^2 = 1$ gives $D_{\mathrm{eff}}(z) \ge 1$, with equality iff all weight concentrates on one donor (requiring all $k_{\mathrm{bw}}$ neighbors from one donor since $w_j(z) > 0$). Let $S(z) = \{d : p_d(z) > 0\}$ be the active donor support inside $\mathcal{N}_{k_{\mathrm{bw}}}(z)$; then $|S(z)| \le \min(D, k_{\mathrm{bw}})$, and Cauchy--Schwarz over $S(z)$ gives $1 = (\sum_{d \in S(z)} p_d(z))^2 \le |S(z)| \sum_{d \in S(z)} p_d(z)^2 \le \min(D, k_{\mathrm{bw}}) \sum_{d=1}^{D} p_d(z)^2$, proving $D_{\mathrm{eff}}(z) \le \min(D, k_{\mathrm{bw}}) \le D$. Part~(2) follows from positive homogeneity of neighbor orderings and $\sigma(cz) = c\,\sigma(z)$ above $10^{-12}$.
+For Part~(1), $\sum_{d=1}^{D} p_d(z)^2 \le (\sum_{d=1}^{D} p_d(z))^2 = 1$ gives $D_{\mathrm{eff}}(z) \ge 1$, with equality iff all weight concentrates on one donor (requiring all $k_{\mathrm{bw}}$ neighbors from one donor since $w_j(z) > 0$). Let $\mathcal{S}(z) = \{d : p_d(z) > 0\}$ be the active donor support inside $\mathcal{N}_{k_{\mathrm{bw}}}(z)$; then $|\mathcal{S}(z)| \le \min(D, k_{\mathrm{bw}})$, and Cauchy--Schwarz over $\mathcal{S}(z)$ gives $1 = (\sum_{d \in \mathcal{S}(z)} p_d(z))^2 \le |\mathcal{S}(z)| \sum_{d \in \mathcal{S}(z)} p_d(z)^2 \le \min(D, k_{\mathrm{bw}}) \sum_{d=1}^{D} p_d(z)^2$, proving $D_{\mathrm{eff}}(z) \le \min(D, k_{\mathrm{bw}}) \le D$. Part~(2) follows from positive homogeneity of neighbor orderings and $\sigma(\gamma z) = \gamma\,\sigma(z)$ above $10^{-12}$.
 
 For Part~(3) (an augmented leave-one-group-out extension of hierarchical exchangeability arguments in \citealp{dunn2023hierarchical} and \citealp{lee2026distribution}), form the theoretical $(D+1)$-donor augmented dataset $\mathcal{R}_{\mathrm{aug}} = \mathcal{R} \cup \mathcal{I}_{D+1}$, where $\mathcal{I}_d$ denotes donor $d$'s $n_d \ge 1$ cells. For every $d \in \{1,\dots,D+1\}$ and $i \in \mathcal{I}_d$, define the augmented LODO score $A_{d,i} := s(\phi(X_{d,i}); \mathcal{R}_{\mathrm{aug}} \setminus \mathcal{I}_d)$. For the test donor $d = D+1$, $\mathcal{R}_{\mathrm{aug}} \setminus \mathcal{I}_{D+1} = \mathcal{R}$, so $A_{D+1,i} = s(\phi(X_{D+1,i}); \mathcal{R})$ is the exact deployment score. For every reference donor $d \in \{1,\dots,D\}$, $\mathcal{R}_{-d} \subset \mathcal{R}_{\mathrm{aug}} \setminus \mathcal{I}_d$, so set monotonicity implies $A_{d,i} \le s(\phi(X_{d,i}); \mathcal{R}_{-d}) = S_{d,i}^{\mathrm{LODO}}$ pointwise.
 
@@ -142,21 +142,22 @@ Define the permutation-invariant augmented equal-donor CDF
 \end{equation}
 Because $\widehat{F}_{\mathrm{LODO}}$ is right-continuous with finitely many jumps, $\widehat{F}_{\mathrm{LODO}}(q_{\alpha}^{\mathrm{LODO}}) \ge 1 - \alpha$. Using $\mathbb{I}(A_{d,i} \le q_{\alpha}^{\mathrm{LODO}}) \ge \mathbb{I}(S_{d,i}^{\mathrm{LODO}} \le q_{\alpha}^{\mathrm{LODO}})$ for $d \le D$ and $\mathbb{I}(A_{D+1,i} \le q_{\alpha}^{\mathrm{LODO}}) \ge 0$, we obtain
 \begin{equation}
+\label{eq:supp_aug_cdf}
     G\!\left(q_{\alpha}^{\mathrm{LODO}}\right)
     \ge \frac{D}{D+1}\,\widehat{F}_{\mathrm{LODO}}\!\left(q_{\alpha}^{\mathrm{LODO}}\right)
     \ge \frac{D}{D+1}(1-\alpha)
     =: \beta.
 \end{equation}
-Let $t^* := \inf\{t \in \mathbb{R} : G(t) \ge \beta\}$. Since $G(q_{\alpha}^{\mathrm{LODO}}) \ge \beta$, the definition of infimum yields $q_{\alpha}^{\mathrm{LODO}} \ge t^*$ deterministically (even under arbitrary score ties or discrete distributions), and right-continuity of $G$ gives $G(t^*) \ge \beta$. Define each donor's exceedance rate at $t^*$ as $R_d := \frac{1}{n_d}\sum_{i \in \mathcal{I}_d} \mathbb{I}(A_{d,i} > t^*)$. Because $q_{\alpha}^{\mathrm{LODO}}$ depends only on $\mathcal{R}$ and the $n_{D+1}$ test cells are conditionally i.i.d.\ from $P_{D+1}$ given $(n_{D+1}, P_{D+1}, \mathcal{R})$, the tower property gives
+Let $t^* := \inf\{t \in \mathbb{R} : G(t) \ge \beta\}$. Since $G(q_{\alpha}^{\mathrm{LODO}}) \ge \beta$, the definition of infimum yields $q_{\alpha}^{\mathrm{LODO}} \ge t^*$ deterministically (even under arbitrary score ties or discrete distributions), and right-continuity of $G$ gives $G(t^*) \ge \beta$. Define each donor's exceedance rate at $t^*$ as $E_d := \frac{1}{n_d}\sum_{i \in \mathcal{I}_d} \mathbb{I}(A_{d,i} > t^*)$. Because $q_{\alpha}^{\mathrm{LODO}}$ depends only on $\mathcal{R}$ and the $n_{D+1}$ test cells are conditionally i.i.d.\ from $P_{D+1}$ given $(n_{D+1}, P_{D+1}, \mathcal{R})$, the tower property gives
 \begin{equation}
     \mathbb{E}\!\left[\mathrm{FPR}_{\mathrm{test}}\!\left(q_{\alpha}^{\mathrm{LODO}}\right)\right]
     = \mathbb{E}\!\left[\frac{1}{n_{D+1}}\sum_{i \in \mathcal{I}_{D+1}} \mathbb{I}\!\left(A_{D+1,i} > q_{\alpha}^{\mathrm{LODO}}\right)\right]
-    \le \mathbb{E}\!\left[R_{D+1}\right].
+    \le \mathbb{E}\!\left[E_{D+1}\right].
 \end{equation}
-Since $(\mathcal{I}_1,\dots,\mathcal{I}_{D+1})$ is exchangeable across donor indices and $t^*$ is strictly symmetric under donor permutations, every $R_d$ has the same expectation:
+Since $(\mathcal{I}_1,\dots,\mathcal{I}_{D+1})$ is exchangeable across donor indices and $t^*$ is strictly symmetric under donor permutations, every $E_d$ has the same expectation:
 \begin{equation}
-    \mathbb{E}\!\left[R_{D+1}\right]
-    = \mathbb{E}\!\left[\frac{1}{D+1}\sum_{d=1}^{D+1} R_d\right]
+    \mathbb{E}\!\left[E_{D+1}\right]
+    = \mathbb{E}\!\left[\frac{1}{D+1}\sum_{d=1}^{D+1} E_d\right]
     = \mathbb{E}\!\left[1 - G(t^*)\right]
     \le 1 - \beta
     = 1 - \frac{D}{D+1}(1-\alpha)
@@ -165,12 +166,12 @@ Since $(\mathcal{I}_1,\dots,\mathcal{I}_{D+1})$ is exchangeable across donor ind
 Finally, replacing $1 - \alpha$ with $u = \frac{D+1}{D}(1-\alpha)$ sets $\beta = \frac{D}{D+1} u = 1 - \alpha$ whenever $u \le 1$ (and $\mathrm{FPR}_{\mathrm{test}}(+\infty) = 0 \le \alpha$ whenever $u > 1$), yielding exact $\mathbb{E}[\mathrm{FPR}_{\mathrm{test}}] \le \alpha$.
 \end{proof}
 
-\noindent\textbf{Remark (Scope of Proposition~\ref{prop:supp_props}(3)).}
-Proposition~\ref{prop:supp_props}(3) provides a finite-sample donor-marginal expectation bound solely for \emph{fixed} embeddings and set-monotone detectors (for example, at $\alpha = 0.10$ and $D = 3$, the unadjusted expectation bound is $32.5\%$ and the adjusted threshold is $+\infty$). Nested HVG/PCA refitting (where subspaces $V_{-d} \neq V_D$ vary across folds), donor-grouped $K$-fold CV, diagonal Mahalanobis, and neural encoders are evaluated empirically as practical extensions. Likewise, support-conditional LODO adds inner-fold cell and donor selection ($D_{\mathrm{eff}} \ge \tau_D$, dropping donors with zero eligible cells and requiring at least two eligible inner donors); because augmenting a donor can alter local neighbor weights and the subset of eligible cells and donors even under a fixed embedding, the counting argument in Eq.~(S8) does not extend to this random subset, and support-conditional LODO is evaluated solely as an empirical heuristic targeting the equal-donor average conditional FPR over donors with at least one supported cell.
+\noindent\textbf{Remark (Scope of Proposition~\ref{prop:supp_props}, Part~3).}
+Proposition~\ref{prop:supp_props}, Part~3 provides a finite-sample donor-marginal expectation bound solely for \emph{fixed} embeddings and set-monotone detectors (for example, at $\alpha = 0.10$ and $D = 3$, the unadjusted expectation bound is $32.5\%$ and the adjusted threshold is $+\infty$). Nested HVG/PCA refitting (where subspaces $V_{-d} \neq V_D$ vary across folds), donor-grouped $K$-fold CV, diagonal Mahalanobis, and neural encoders are evaluated empirically as practical extensions. Likewise, support-conditional LODO adds inner-fold cell and donor selection ($D_{\mathrm{eff}} \ge \tau_D$, dropping donors with zero eligible cells and requiring at least two eligible inner donors); because augmenting a donor can alter local neighbor weights and the subset of eligible cells and donors even under a fixed embedding, the counting argument in Eq.~\eqref{eq:supp_aug_cdf} does not extend to this random subset, and support-conditional LODO is evaluated solely as an empirical heuristic targeting the equal-donor average conditional FPR over donors with at least one supported cell.
 
 \medskip
 \noindent\textbf{Algorithm~S1 (Donor-isolated nested LODO evaluation protocol).}
-For each outer held-out donor $d_{\mathrm{test}} \in \{1,\dots,D\}$ and optional held-out novel lineage $y_{\mathrm{nov}}$:
+For each outer held-out donor $d_{\mathrm{test}} \in \{1,\dots,D_{\mathrm{tot}}\}$ (leaving $D_{\mathrm{ref}} = D_{\mathrm{tot}} - 1$ outer reference donors) and optional held-out novel lineage $y_{\mathrm{nov}}$:
 \begin{enumerate}
     \item \emph{Outer partition:} Split full cohort into test cells $\mathcal{Q} = \{i : d_i = d_{\mathrm{test}}\}$ (retaining both known and $y_{\mathrm{nov}}$ cells) and outer training pool $\mathcal{R}_{\mathrm{outer}} = \{i : d_i \neq d_{\mathrm{test}}\}$.
     \item \emph{Novel-lineage exclusion:} If $y_{\mathrm{nov}}$ is specified, drop all cells with $y_i = y_{\mathrm{nov}}$ from $\mathcal{R}_{\mathrm{outer}}$ before any feature selection, scaling, SVD, or inner calibration.
@@ -188,10 +189,10 @@ For each outer held-out donor $d_{\mathrm{test}} \in \{1,\dots,D\}$ and optional
     \centering
     \includegraphics[width=\textwidth]{figures/FigS1_targeted_verification.pdf}
     \caption{\textbf{Manifold-shift simulation, two-arm density-versus-calibration dissection, donor-iLISI concordance, and Baron human4 four-quadrant triage plane.}
-    (\textbf{a}) Controlled manifold-shift simulation ($m=3$ in $\mathbb{R}^{30}$, 10 seeds, $\alpha = 10\%$): at zero shift ($\Delta_{\mathrm{donor}} = 0$), FPR stays flat at \SimZeroFprMin\%--\SimZeroFprMax\%, while $\Delta_{\mathrm{donor}} \ge 4\sigma_{\perp}$ drives finite-sample FPR to 100\%. Simulation protocol: latent coordinates $u \sim \mathrm{Unif}([-1,1]^3)$ are mapped to a 6D nonlinear manifold $[u_1, u_2, u_3, 0.35\sin(u_1 u_2), 0.35\cos(u_2+u_3), 0.35 u_1 u_3]$ rotated into a random orthonormal 6D subspace of $\mathbb{R}^{30}$, plus isotropic 24D orthogonal Gaussian noise with total $\ell_2$ scale $\sigma_{\perp} = 0.04$ (per-coordinate SD $0.04/\sqrt{24}$; because Gaussian noise retains full orthogonal support in $\mathbb{R}^{30}$, the noisy curve illustrates a finite-sample regime rather than a permanent asymptotic distance floor), evaluated with $k = 15$ Euclidean $k$-NN, LOO conformal quantile, and $n_{\mathrm{test}} = 2{,}000$ queries shifted along one orthogonal basis vector; OLS log-log slope over $N_{\mathrm{ref}} \in [100, 5{,}000]$ is \SimSlopeClean{} (95\% CI [\SimSlopeCleanLo{}, \SimSlopeCleanHi{}]) noiseless (a finite-sample contraction illustration steeper than the asymptotic $-1/3$ rate) and \SimSlopeNoisy{} ([\SimSlopeNoisyLo{}, \SimSlopeNoisyHi{}]) noisy.
-    (\textbf{b}) Two-arm density-versus-calibration dissection at $D = 1$ in the fixed outer PCA basis (mean $\pm$ SE across donors; Table~\ref{tab:supp_dissection}): growing $N_{\mathrm{ref}}$ at fixed $N_{\mathrm{cal}}$ (Arm~A) drives the primary FPR rise across all four separate-lane cohorts, whereas growing $N_{\mathrm{cal}}$ at fixed $N_{\mathrm{ref}}$ (Arm~B) has a smaller, cohort-dependent effect.
+    (\textbf{a}) Controlled manifold-shift simulation ($m=3$ in $\mathbb{R}^{30}$, 10 seeds, $\alpha = 10\%$): at zero shift ($\Delta_{\mathrm{donor}} = 0$), FPR stays flat at \SimZeroFprMin\%--\SimZeroFprMax\%, while $\Delta_{\mathrm{donor}} \ge 4\sigma_{\perp}$ drives finite-sample FPR to 100\%. Simulation protocol: latent coordinates $\xi \sim \mathrm{Unif}([-1,1]^3)$ are mapped to a 6D nonlinear manifold $[\xi_1, \xi_2, \xi_3, 0.35\sin(\xi_1 \xi_2), 0.35\cos(\xi_2+\xi_3), 0.35 \xi_1 \xi_3]$ rotated into a random orthonormal 6D subspace of $\mathbb{R}^{30}$, plus isotropic 24D orthogonal Gaussian noise with total $\ell_2$ scale $\sigma_{\perp} = 0.04$ (per-coordinate SD $0.04/\sqrt{24}$; because Gaussian noise retains full orthogonal support in $\mathbb{R}^{30}$, the noisy curve illustrates a finite-sample regime rather than a permanent asymptotic distance floor). Evaluation uses $k = 15$ Euclidean $k$-NN, LOO conformal quantiles, and $n_{\mathrm{test}} = 2{,}000$ queries shifted along one orthogonal basis vector; ordinary least squares (OLS) log-log slope over $N_{\mathrm{ref}} \in [100, 5{,}000]$ is \SimSlopeClean{} (95\% CI: [\SimSlopeCleanLo{}, \SimSlopeCleanHi{}]) noiseless (a finite-sample contraction illustration steeper than the asymptotic $-1/3$ rate) and \SimSlopeNoisy{} ([\SimSlopeNoisyLo{}, \SimSlopeNoisyHi{}]) noisy.
+    (\textbf{b}) Two-arm density-versus-calibration dissection at $D = 1$ in the fixed outer PCA basis (mean $\pm$ SE across donors; Table~\ref{tab:supp_dissection}): growing $N_{\mathrm{ref}}$ at fixed $N_{\mathrm{cal}}$ (Arm~A) drives the primary FPR rise across all four separately profiled cohorts, whereas growing $N_{\mathrm{cal}}$ at fixed $N_{\mathrm{ref}}$ (Arm~B) has a smaller, cohort-dependent effect.
     (\textbf{c}) Reference-to-query concordance between adaptive-median $D_{\mathrm{eff}}(x)$ ($k_{\mathrm{bw}}=50$) and official harmonypy donor-iLISI ($\mathrm{perplexity}=30$) across Baron, HCA full, Lee Healthy, and Kang (four-cohort pooled Spearman $\rho = \PooledLisiRho{}$, $<2$ agreement \PooledLisiAgree\%).
-    (\textbf{d}) Four-quadrant decision plane on running example Baron human4 (nested 30D PCA LODO, $k = 15$): Q1 supported putative known, Q2 high-diversity candidate anomaly (\HumanFourTwoAxisRec\% recall on human4; 4-donor mean \DepBaronDeffTwoQTwoRec\%), Q3 low-support putative known (abstain), and Q4 low-support anomaly (\HumanFourQFourRec\% review).}
+    (\textbf{d}) Four-quadrant decision plane on running example Baron human4 (nested 30D PCA LODO, $k = 15$): Q1 supported putative known, Q2 supported candidate anomaly (\HumanFourTwoAxisRec\% recall on human4; 4-donor mean \DepBaronDeffTwoQTwoRec\%), Q3 low-support putative known (abstain), and Q4 low-support candidate anomaly (\HumanFourQFourRec\% review).}
     \label{fig:supp_verify}
 \end{figure*}
 
@@ -207,7 +208,7 @@ For each outer held-out donor $d_{\mathrm{test}} \in \{1,\dots,D\}$ and optional
 
 \begin{table}[!h]
 \centering
-\caption{Top: Nonlinear deep generative evaluation on Baron raw UMI counts using matched outer and inner training schedules (CPU 10 threads; 1,500 donor-isolated HVGs, 1 hidden layer of 128 units, $p = 20$ latent dimensions, batch size 256, 60 reference epochs in both outer and inner folds; scArches adds \texttt{batch\_key="donor"}, layer normalization, and 30 query-surgery epochs with zero weight decay in both outer and inner folds; 4-donor mean). Unintegrated scVI \citep{lopez2018deep} ($D=1$ scaling FPR: \ScviDOneLow\% $\to$ \ScviDOneHigh\% vs.\ $D=3$: \ScviDThreeHigh\%) and scArches \citep{lotfollahi2022mapping} both show cell-level LOO inflation and near-100\% acinar single-donor concentration; frozen-encoder LODO collapses recall. Under matched epochs, nested LODO cuts unintegrated scVI FPR from \ScviBaronCellFpr\% to \ScviBaronNesLodoFpr\% (\ScviBaronNesLodoRec\% recall; z-standardized \ScviBaronZstdLodoFpr\% / \ScviBaronZstdLodoRec\%, cosine \ScviBaronCosLodoFpr\% / \ScviBaronCosLodoRec\%), whereas donor-conditioned scArches query surgery at $D_{\mathrm{ref}} = 3$ stays at \ScArchesBaronNesLodoFpr\% FPR (z-std \ScArchesBaronZstdLodoFpr\%, cosine \ScArchesBaronCosLodoFpr\%). Bottom: Official symphonypy 0.2.5 numerical parity against \emph{DonorSupport}'s Symphony-LODO embedder.}
+\caption{Top: Nonlinear deep generative evaluation on Baron raw UMI counts with matched outer and inner training schedules (1,500 donor-isolated HVGs, 1 hidden layer of 128 units, $p = 20$ latent dimensions, batch size 256, 60 reference epochs per fold; 4-donor means). Donor-conditioned scArches \citep{lotfollahi2022mapping} adds \texttt{batch\_key=donor}, layer normalization, and 30 query-surgery epochs with zero weight decay in both outer and inner folds. Unintegrated scVI \citep{lopez2018deep} also reproduces single-donor scaling inflation ($D=1$ FPR: \ScviDOneLow\% $\to$ \ScviDOneHigh\% vs.\ $D=3$: \ScviDThreeHigh\%). Bottom: Official \texttt{symphonypy} 0.2.5 numerical parity against \emph{DonorSupport}'s Symphony-LODO embedder.}
 \label{tab:supp_scvi}
 \footnotesize
 \setlength{\tabcolsep}{2.3pt}
@@ -242,8 +243,8 @@ HCA heart full & 14 & 18,641 & D1 (581), D2 (1,714), D3 (999), D4 (1,144), D5 (1
 HCA heart nuclei & 14 & 13,733 & Sanger 10x v2: D1 (578), D2 (1,714), D3 (831), D4 (1,090), D5 (927), D6 (572), D7 (725); Sanger 10x v3: D11 (500); Harvard 10x v3: H2 (837), H3 (1,180), H4 (1,046), H5 (1,514), H6 (1,027), H7 (1,192) \\
 Lee2020 Healthy PBMC & 4 & 18,327 & SW107 (4,501), SW115 (4,788), SW116 (4,762), SW121 (4,276) \\
 Lee2020 Mild PBMC & 4 & 17,527 & SW104 (5,289), SW113 (4,187), SW114 (4,745), SW120 (3,306) \\
-Lee2020 Severe COVID & 4 & 9,682 & SW103 (4,699), SW117 (1,550), SW118 (2,063), SW119 (1,370) \\
-Lee2020 Excluded (8/20) & 8 & 16,709 & Influenza (5): SW105 (5,048), SW106 (1,406), SW108 (2,786), SW109 (1,110), SW110 (682); Asymptomatic COVID (1): SW122 (4,529); Severe COVID $<1{,}000$ cells (2): SW111 (400), SW112 (748) \\
+Lee2020 Severe COVID-19 & 4 & 9,682 & SW103 (4,699), SW117 (1,550), SW118 (2,063), SW119 (1,370) \\
+Lee2020 Excluded (8/20) & 8 & 16,709 & Influenza (5): SW105 (5,048), SW106 (1,406), SW108 (2,786), SW109 (1,110), SW110 (682); Asymptomatic COVID-19 (1): SW122 (4,529); Severe COVID-19 $<1{,}000$ cells (2): SW111 (400), SW112 (748) \\
 Kang PBMC (ctrl, \texttt{-1}) & 8 & 8,007 & 101 (614), 107 (418), 1015 (1,904), 1016 (984), 1039 (327), 1244 (1,254), 1256 (1,431), 1488 (1,075) \\
 \bottomrule
 \end{tabular}
@@ -289,7 +290,7 @@ Cohort & Detector & \multicolumn{2}{c}{$D=1$ FPR (\%)} & \multicolumn{2}{c}{Max-
 
 \begin{table}[!h]
 \centering
-\caption{Top: Two-arm density-versus-calibration dissection at $D = 1$ in the fixed outer $(D-1)$-donor 30D PCA basis across all five cohorts (locked eligible donor pools, exact inverted-CDF conformal quantile; Arm~A grows $N_{\mathrm{ref}}$ at fixed $N_{\mathrm{cal}}$; Arm~B grows $N_{\mathrm{cal}}$ at fixed $N_{\mathrm{ref}}$). Bottom: End-to-end single-donor refit-PCA endpoints (HVGs, standardization, and 30D PCA fitted exclusively on the single sampled donor's $N_{\mathrm{ref}}$ cells, with zero other-donor coordinate borrowing; 5 repeats per reference donor). Out-of-sample Split-Cell projects both disjoint single-donor $N_{\mathrm{cal}}$ cells and the held-out test donor out-of-sample (\RefitSplitSepWorsen{} separate-lane donors worsen, pooled \RefitSplitSepLow\% $\to$ \RefitSplitSepHigh\%); in-sample Cell LOO suffers severe low-$N$ PCA norm inflation before climbing across \RefitLooSepWorsen{} separate donors.}
+\caption{Top: Two-arm density-versus-calibration dissection at $D = 1$ in the fixed outer $(D_{\mathrm{tot}}-1)$-donor 30D PCA basis across all five cohorts (locked eligible donor pools, exact inverted-CDF conformal quantile; Arm~A grows $N_{\mathrm{ref}}$ at fixed $N_{\mathrm{cal}}$; Arm~B grows $N_{\mathrm{cal}}$ at fixed $N_{\mathrm{ref}}$). Bottom: Single-donor refitted PCA endpoints (HVGs, standardization, and 30D PCA fitted exclusively on the single sampled donor's $N_{\mathrm{ref}}$ cells; 5 repeats per reference donor). Out-of-sample Split-Cell projects both disjoint single-donor $N_{\mathrm{cal}}$ cells and the held-out test donor out-of-sample (\RefitSplitSepWorsen{} separately profiled donors worsen, pooled \RefitSplitSepLow\% $\to$ \RefitSplitSepHigh\%); in-sample Cell LOO exhibits low-$N$ PCA variance inflation before climbing across \RefitLooSepWorsen{} separately profiled donors.}
 \label{tab:supp_dissection}
 \footnotesize
 \setlength{\tabcolsep}{2.7pt}
@@ -338,15 +339,15 @@ Kang PBMC (1 lane) & Split-Cell / Cell LOO & $150/150$ ($150$) & $350/150$ ($450
     \includegraphics[width=\textwidth]{figures/FigS3_deployment_diagnostics.pdf}
     \caption{\textbf{Per-donor FPR dispersion, Severe COVID-19 patient-level module profiling, integration structural gaps, and empirical donor margin.}
     (\textbf{a}) Paired per-donor FPR / proxy FPR across all \NTotalDonors{} donors at $\alpha = 10\%$ (Cell LOO open circles $\to$ Nested LODO filled circles, with cohort LODO median and IQR bars; donors exceeding 15\% labeled).
-    (\textbf{b}) Patient-aggregated Severe COVID-19 module scores across four severe patients (SW103, SW117, SW118, SW119; dashed lines = independent 4-donor Healthy PBMC and Healthy \textit{CD3D}$^+$ T-cell baselines).
-    (\textbf{c}) Low-support cell share ($D_{\mathrm{eff}}(x) < 2$) before (Unintegrated PCA) versus after Symphony-LODO alignment, separating persistent structural donor gaps (above dashed line) from resolved shift-driven separation in ventricular cardiomyocytes and single-isolation HCA nuclei (below).
+    (\textbf{b}) Patient-aggregated Severe COVID-19 module scores across four severe patients (SW103, SW117, SW118, SW119; dashed lines = independent 4-donor Healthy PBMC and Healthy \textit{CD3D}$^+$ T-cell baselines). The left panel shows unfiltered, unstratified All PBMC inflammation scores, which reflect myeloid-versus-lymphoid composition and platelet/low-UMI confounding controlled via QC filtering and lineage $\times$ UMI double stratification in Table~\ref{tab:supp_covid_sens}.
+    (\textbf{c}) Low-support cell share ($D_{\mathrm{eff}}(x) < 2$) before (Unintegrated PCA) versus after Symphony-LODO alignment, separating persistent structural donor gaps (above dashed line) from reduced shift-driven separation in ventricular cardiomyocytes and single-isolation HCA nuclei (below).
     (\textbf{d}) Empirical donor-count operating margin for $D_{\mathrm{eff}}(x) \ge 2$ across $D = 1 \dots 10$ (0\% empirical pass at $D \le 2$, since $D_{\mathrm{eff}} \le 2$ for two donors with equality only at $p_1 = p_2 = 0.5$; Table~\ref{tab:supp_boundary}).}
     \label{fig:supp_deploy}
 \end{figure*}
 
 \begin{table}[!h]
 \centering
-\caption{Full-atlas reference-to-query concordance between \emph{DonorSupport} adaptive-median $D_{\mathrm{eff}}(x)$ ($k_{\mathrm{bw}}=50$) and official harmonypy donor-iLISI \citep{korsunsky2019fast} ($\mathrm{perplexity}=30$, $k=90$) under identical outer LODO splits, plus two-tier severe concentration ($D_{\mathrm{eff}}<1.5$, top-1 share $\ge 80\%$). Percentage columns are cell-pooled (matching Fig.~2 exactly); Spearman $\rho_{\mathrm{p30}}$ and kernel timings are donor-fold means.}
+\caption{Full-atlas reference-to-query concordance between \emph{DonorSupport} adaptive-median $D_{\mathrm{eff}}(x)$ ($k_{\mathrm{bw}}=50$) and official harmonypy donor-iLISI \citep{korsunsky2019fast} ($\mathrm{perplexity}=30$, $k=90$) under identical outer LODO splits, plus two-tier extreme single-donor concentration ($D_{\mathrm{eff}}<1.5$, top-1 share $\ge 80\%$). Percentage columns are cell-pooled (matching Fig.~2 exactly); Spearman $\rho_{\mathrm{p30}}$ and kernel timings are donor-fold means.}
 \label{tab:supp_lisi}
 \footnotesize
 \setlength{\tabcolsep}{3.0pt}
@@ -449,7 +450,7 @@ CorrDelta (SingleR-style) & \BaronRiskCorrFifty{} / \BaronRecCorrFifty{} & \HcaR
 
 \begin{table}[!h]
 \centering
-\caption{Near-field/far-field coupling between $D_{\mathrm{eff}}(x)$ and $k$-NN anomaly score $s(x;\mathcal{R})$, and empirical support-conditional nested LODO evaluation ($\alpha = 10\%$, unweighted equal-donor means over donors with at least one supported cell). Because far-field cells experience adaptive-kernel homogenization, $D_{\mathrm{eff}}(x)$ correlates positively with $s(x;\mathcal{R})$ across every cohort and marginal $q_{\alpha}^{\mathrm{LODO}}$ yields $\mathrm{Sup.\ FPR} > \mathrm{LODO\ FPR}$ in \CoupAllSupGt{}/34 primary donors. Support-conditional LODO (requiring $\ge 2$ inner donors with $\ge 1$ supported cell; feasible at $\tau_D = 2.0$ when $D_{\mathrm{ref}} \ge 4$ and across all cohorts at $\tau_D = 1.5$) lowers donor-averaged conditional FPR means below 10\%, yet carries no finite-sample conditional or per-donor guarantee: individual donors continue to exceed 10\% (reported explicitly as $>10\%$ counts and worst-donor max alongside inner passing-donor counts and median inner/outer eligible cells).}
+\caption{Close-versus-distant coupling between $D_{\mathrm{eff}}(x)$ and $k$-NN anomaly score $s(x;\mathcal{R})$, and empirical support-conditional nested LODO evaluation ($\alpha = 10\%$, unweighted equal-donor means over donors with at least one supported cell; $D_{\mathrm{in}} := D_{\mathrm{ref}} - 1$ denotes the inner-fold training donor count). Because distant cells experience far-field flattening of adaptive kernel weights, $D_{\mathrm{eff}}(x)$ correlates positively with $s(x;\mathcal{R})$ across every cohort and marginal $q_{\alpha}^{\mathrm{LODO}}$ yields $\mathrm{Sup.\ FPR} > \mathrm{LODO\ FPR}$ in \CoupAllSupGt{}/34 primary donors. Support-conditional LODO (requiring $\ge 2$ inner donors with $\ge 1$ supported cell; feasible at $\tau_D = 2.0$ when $D_{\mathrm{ref}} \ge 4$ and across all cohorts at $\tau_D = 1.5$) lowers donor-averaged conditional FPR means below 10\%, yet carries no finite-sample conditional or per-donor guarantee: individual donors continue to exceed 10\% (reported as $>10\%$ counts and worst-donor max alongside inner passing-donor counts and median inner/outer eligible cells).}
 \label{tab:supp_coupling}
 \footnotesize
 \setlength{\tabcolsep}{1.9pt}
@@ -473,7 +474,7 @@ Kang (B cells) & \CoupKangRho{} & \CoupKangDeffKn{} / \CoupKangDeffNv{} & \CoupK
 
 \begin{table}[!h]
 \centering
-\caption{Fixed-threshold and exact per-donor equal-budget four-quadrant deployment evaluation on held-out outer-LODO predictions (donor means at $\alpha = 10\%$). Fixed-threshold rules report operational review burden (Q3+Q4 Rev.\ \%); exact-rank comparators route the identical unlabeled query count $m_{\mathrm{rev}} = \sum_i \mathbb{I}(D_{\mathrm{eff}}(x_i) < \tau_D)$ on every donor (zero test-label access; Random averaged over 20 draws per donor). Q2 PPV averages over donors with non-empty Q2 (count shown in brackets; micro-pooled PPV follows the same ranking). Cap.\ Kn.\ Err.\ and Cap.\ Miss.\ Nov.\ give the percentage of baseline Q1 known label errors and missed novel cells routed into Q3+Q4.}
+\caption{Fixed-threshold and exact per-donor equal-budget four-quadrant deployment evaluation on held-out outer-LODO predictions (donor means at $\alpha = 10\%$). Fixed-threshold rules report operational review burden (Q3+Q4 Rev.\ \%); exact-rank comparators route the identical unlabeled query quota $n_{\mathrm{rev}} = \sum_i \mathbb{I}(D_{\mathrm{eff}}(x_i) < \tau_D)$ on every donor (Random averaged over 20 draws per donor). Q2 PPV averages over donors with non-empty Q2 (count shown in brackets; micro-pooled PPV follows the same ranking). Cap.\ Kn.\ Err.\ and Cap.\ Miss.\ Nov.\ give the percentage of baseline Q1 known label errors and missed novel cells routed into Q3+Q4.}
 \label{tab:supp_deploy}
 \footnotesize
 \setlength{\tabcolsep}{1.9pt}
@@ -534,13 +535,13 @@ Cohort (novel) & Gate strategy & Q1 Cov. & Q1 Tot. & Q1 Kn. & Q2 Rec. & Q2 PPV &
 
 \begin{table}[!h]
 \centering
-\caption{Per-donor FPR / proxy-FPR dispersion and mean absolute deviation (MAE) from nominal 10\% across all \NTotalDonors{} donors at $\alpha = 10\%$ (median [Q25--Q75], MAE in percentage points, maximum, and counts of donors exceeding 10\% or 15\%).}
+\caption{Per-donor FPR and proxy FPR dispersion and mean absolute deviation (MAE) from nominal 10\% across all \NTotalDonors{} donors at $\alpha = 10\%$ (median [Q25--Q75], MAE in percentage points, maximum, and counts of donors exceeding 10\% or 15\%; $D_{\mathrm{tot}}$ denotes total cohort donors).}
 \label{tab:supp_disp}
 \footnotesize
 \setlength{\tabcolsep}{2.2pt}
 \begin{tabular}{@{}lrrrrrrrrr@{}}
 \toprule
-Stratum ($D$) & Cell LOO & Nested LODO & Cell / LODO & LODO & LODO & LODO & Sup.\ FPR & Sup. \\
+Stratum ($D_{\mathrm{tot}}$) & Cell LOO & Nested LODO & Cell / LODO & LODO & LODO & LODO & Sup.\ FPR & Sup. \\
  & Med [IQR] (\%) & Med [IQR] (\%) & MAE$_{10}$ (pp) & Max (\%) & $>10\%$ & $>15\%$ & Med [IQR] (\%) & Max (\%) \\
 \midrule
 Baron (4) & \DispBaronCellMed{} [\DispBaronCellQTwentyFive{}--\DispBaronCellQSeventyFive{}] & \DispBaronLodoMed{} [\DispBaronLodoQTwentyFive{}--\DispBaronLodoQSeventyFive{}] & \DispBaronCellMae{} / \textbf{\DispBaronLodoMae{}} & \DispBaronLodoMax{} & \DispBaronLodoNGtTen{}/4 & \DispBaronLodoNGtFifteen{}/4 & \DispBaronSupMed{} [\DispBaronSupQTwentyFive{}--\DispBaronSupQSeventyFive{}] & \DispBaronSupMax{} \\
@@ -594,7 +595,7 @@ Stratum & Group & Cells / pat. & Patients & Type-I IFN / ISG & Inflammation & Me
 \multirow{6}{*}{Severe All PBMC}
  & Flagged (Q2+Q4) & \CovAllFlagNRng{} & 3/4 ISG, 4/4 Infl & \textbf{\CovAllFlagIsg{}} & \textbf{\CovAllFlagInfl{}} & \CovAllFlagUmi{} & \CovAllFlagMt{} \\
  & Unflagged (Q1+Q3) & \CovAllUnflagNRng{} & --- & \CovAllUnflagIsg{} & \CovAllUnflagInfl{} & \CovAllUnflagUmi{} & \CovAllUnflagMt{} \\
- & Q2 (High-div.\ anom.) & \CovAllQTwoNRng{} & 3/4 ISG, 4/4 Infl & \CovAllQTwoIsg{} & \CovAllQTwoInfl{} & \CovAllQTwoUmi{} & \CovAllQTwoMt{} \\
+ & Q2 (Supported anom.) & \CovAllQTwoNRng{} & 3/4 ISG, 4/4 Infl & \CovAllQTwoIsg{} & \CovAllQTwoInfl{} & \CovAllQTwoUmi{} & \CovAllQTwoMt{} \\
  & Q1 (Putative known) & \CovAllQOneNRng{} & --- & \CovAllQOneIsg{} & \CovAllQOneInfl{} & \CovAllQOneUmi{} & \CovAllQOneMt{} \\
  & Q4 (Low-sup.\ anom.) & \CovAllQFourNRng{} & 3/4 ISG, 4/4 Infl & \CovAllQFourIsg{} & \CovAllQFourInfl{} & \CovAllQFourUmi{} & \CovAllQFourMt{} \\
  & Q3 (Low-sup.\ known) & \CovAllQThreeNRng{} & --- & \CovAllQThreeIsg{} & \CovAllQThreeInfl{} & \CovAllQThreeUmi{} & \CovAllQThreeMt{} \\
@@ -617,7 +618,7 @@ Stratum & Group & Cells / pat. & Patients & Type-I IFN / ISG & Inflammation & Me
 
 \begin{table}[!h]
 \centering
-\caption{Severe COVID-19 feature-excluded, doubly stratified, and platelet/low-UMI-filtered sensitivity analyses. Top: Complete six-stratum comparison of Default PCA vs.\ Feature-Excluded PCA (all 19 validation genes + 5 lineage markers dropped prior to HVG selection; \CovExclFlagMean\% vs.\ \LeeSevLodoMean\% unfiltered severe flag rate). \texttt{All PBMC} stratifies by UMI tertile only; \texttt{Nucleated (Lin$\times$UMI)} applies within-patient, within-lineage $\times$ UMI-tertile double stratification across the four nucleated lineages. Under feature exclusion, Myeloid and NK ISG contrasts flatten/reverse while \textit{CD3D}$^+$ T and \textit{MS4A1}$^+$ B cells retain positive shifts. Bottom: Platelet- and low-UMI-filtered mapping (removing \textit{PPBP}/\textit{PF4} $> 1$ and $\texttt{n\_counts} < 1{,}000$ from both Healthy and Severe) and matched 3-donor Healthy reference sensitivity.}
+\caption{Severe COVID-19 feature-excluded, doubly stratified, and platelet/low-UMI-filtered sensitivity analyses. Top: Complete seven-stratum comparison of Default PCA vs.\ Feature-Excluded PCA (all 19 validation genes + 5 lineage markers dropped prior to HVG selection; \CovExclFlagMean\% vs.\ \LeeSevLodoMean\% unfiltered severe flag rate). \texttt{All PBMC} stratifies by UMI tertile only; \texttt{Nucleated (Lin$\times$UMI)} applies within-patient, within-lineage $\times$ UMI-tertile double stratification across the four nucleated lineages. Under feature exclusion, Myeloid and NK ISG contrasts flatten or reverse while \textit{CD3D}$^+$ T and \textit{MS4A1}$^+$ B cells retain positive shifts. Bottom: Platelet- and low-UMI-filtered mapping (removing \textit{PPBP}/\textit{PF4} $> 1$ and $\texttt{n\_counts} < 1{,}000$ from both Healthy and Severe) and matched 3-donor Healthy reference sensitivity.}
 \label{tab:supp_covid_sens}
 \footnotesize
 \setlength{\tabcolsep}{2.4pt}
@@ -646,11 +647,11 @@ Analysis & Stratum & Flagged & Unflagged & Strat.\ diff. & Flagged & Unflagged &
 \midrule
 \multicolumn{8}{@{}l}{\textbf{QC-filtered sensitivity (excluding \textit{PPBP}/\textit{PF4} $> 1$ and $\mathrm{UMI} < 1{,}000$ in both Healthy \& Severe):}} \\
 \multicolumn{8}{@{}l}{4D Healthy ref.\ (Default PCA): Healthy LODO mean \CovPltFiltDefHlthMean\% (med.\ \CovPltFiltDefHlthMed\%, range \CovPltFiltDefHlthMin\%--\CovPltFiltDefHlthMax\%) vs.\ Severe mean \CovPltFiltDefSevMean\%} \\
-\multicolumn{8}{@{}l}{\quad (med.\ \CovPltFiltDefSevMed\%, leave-SW119-out \CovPltFiltDefSevNoNineMean\%; per patient: SW103 \CovPltFiltDefOneOhThree\%, SW117 \CovPltFiltDefOneOneSeven\%, SW118 \CovPltFiltDefOneOneEight\%, SW119 \CovPltFiltDefOneOneNine\%).} \\
-\multicolumn{8}{@{}l}{4D Healthy ref.\ (Feature-Excluded PCA): Healthy mean \CovPltFiltExclHlthMean\% (med.\ \CovPltFiltExclHlthMed\%) vs.\ Severe mean \CovPltFiltExclSevMean\% (med.\ \CovPltFiltExclSevMed\%, leave-SW119-out \CovPltFiltExclSevNoNineMean\%).} \\
+\multicolumn{8}{@{}l}{\quad (med.\ \CovPltFiltDefSevMed\%, excluding SW119 \CovPltFiltDefSevNoNineMean\%; per patient: SW103 \CovPltFiltDefOneOhThree\%, SW117 \CovPltFiltDefOneOneSeven\%, SW118 \CovPltFiltDefOneOneEight\%, SW119 \CovPltFiltDefOneOneNine\%).} \\
+\multicolumn{8}{@{}l}{4D Healthy ref.\ (Feature-Excluded PCA): Healthy mean \CovPltFiltExclHlthMean\% (med.\ \CovPltFiltExclHlthMed\%) vs.\ Severe mean \CovPltFiltExclSevMean\% (med.\ \CovPltFiltExclSevMed\%, excluding SW119 \CovPltFiltExclSevNoNineMean\%).} \\
 \multicolumn{8}{@{}l}{\textbf{QC-filtered matched 3-donor Healthy reference (4 LODO folds $\times$ 4 filtered severe patients):}} \\
-\multicolumn{8}{@{}l}{Default PCA: Healthy \CovPltFiltThreeDDefHlthMean\% vs.\ Severe mean \CovPltFiltThreeDDefSevMean\% (med.\ \CovPltFiltThreeDDefSevMed\%, leave-SW119-out \CovPltFiltThreeDDefSevNoNineMean\%; \CovPltFiltThreeDDefFoldPairsGt{} fold-patient pairs $>$ Healthy).} \\
-\multicolumn{8}{@{}l}{Feature-Excluded PCA: Healthy \CovPltFiltThreeDExclHlthMean\% vs.\ Severe mean \CovPltFiltThreeDExclSevMean\% (med.\ \CovPltFiltThreeDExclSevMed\%, leave-SW119-out \CovPltFiltThreeDExclSevNoNineMean\%; \CovPltFiltThreeDExclFoldPairsGt{} pairs $>$ Healthy).} \\
+\multicolumn{8}{@{}l}{Default PCA: Healthy \CovPltFiltThreeDDefHlthMean\% vs.\ Severe mean \CovPltFiltThreeDDefSevMean\% (med.\ \CovPltFiltThreeDDefSevMed\%, excluding SW119 \CovPltFiltThreeDDefSevNoNineMean\%; \CovPltFiltThreeDDefFoldPairsGt{} fold-patient pairs $>$ Healthy).} \\
+\multicolumn{8}{@{}l}{Feature-Excluded PCA: Healthy \CovPltFiltThreeDExclHlthMean\% vs.\ Severe mean \CovPltFiltThreeDExclSevMean\% (med.\ \CovPltFiltThreeDExclSevMed\%, excluding SW119 \CovPltFiltThreeDExclSevNoNineMean\%; \CovPltFiltThreeDExclFoldPairsGt{} pairs $>$ Healthy).} \\
 \midrule
 \multicolumn{8}{@{}l}{\textbf{Unfiltered matched 3-donor Healthy reference (4 folds $\times$ 4 severe patients):}} \\
 \multicolumn{8}{@{}l}{Default PCA: Healthy held-out proxy FPR \CovThreeDDefHlthMean\% vs.\ Severe query flag rate \CovThreeDDefSevMean\% (range \CovThreeDDefSevMin\%--\CovThreeDDefSevMax\%).} \\
@@ -700,7 +701,7 @@ Kang PBMC & \KangCellFpr{} / \KangCellNovRec{} & \KangSplitCellFpr{} / \KangSpli
 
 \begin{table}[!h]
 \centering
-\caption{Calibration and detector ablation (unintegrated 30D PCA, $k = 15$, donor-level means). Nested LODO transfers cleanly to diagonal Mahalanobis scoring. For finite-sample adjusted \emph{hierarchical split conformal} at pooled-CDF level $(D_{\mathrm{cal}}+1)(1-\alpha)/D_{\mathrm{cal}}$ \citep{dunn2023hierarchical,lee2026distribution}, 50/50 splitting at $\alpha = 10\%$ yields $q = +\infty$ across all three cohorts ($D_{\mathrm{cal}} \le 6 < 9$); on 13-ref-donor HCA heart, 30/70 splitting ($D_{\mathrm{cal}} = 9$) sits on the boundary $10 \times 0.9 / 9 = 1.0$ (maximum calibration cell, \HcaSplitNineTenRec\% recall), with strictly interior thresholds emerging only once $D_{\mathrm{cal}} > 1/\alpha - 1$ (e.g., $\alpha = 20\%$ on HCA).}
+\caption{Calibration and detector ablation (unintegrated 30D PCA, $k = 15$, donor-level means). Nested LODO extends directly to diagonal Mahalanobis scoring. For finite-sample adjusted \emph{hierarchical split conformal} at pooled-CDF level $(D_{\mathrm{cal}}+1)(1-\alpha)/D_{\mathrm{cal}}$ \citep{dunn2023hierarchical,lee2026distribution}, 50/50 splitting at $\alpha = 10\%$ yields $q = +\infty$ across all three cohorts ($D_{\mathrm{cal}} \le 6 < 9$); on HCA heart ($D_{\mathrm{ref}} = 13$), 30/70 splitting ($D_{\mathrm{cal}} = 9$) sits on the boundary $10 \times 0.9 / 9 = 1.0$ (maximum calibration cell, \HcaSplitNineTenRec\% recall), with strictly interior thresholds emerging once $D_{\mathrm{cal}} > 1/\alpha - 1$ (e.g., $\alpha = 20\%$ on HCA).}
 \label{tab:supp_ablation}
 \footnotesize
 \setlength{\tabcolsep}{2.8pt}
@@ -716,18 +717,18 @@ Kang ($D_{\mathrm{ref}}=7$, $\alpha=10\%$) & \KangCellFpr{} & \KangCellNovRec{} 
 \bottomrule
 \end{tabular}
 \par\vspace{4pt}
-\parbox{0.94\linewidth}{\footnotesize\textbf{HCA heart ($D_{\mathrm{ref}}=13$) finite-sample adjusted checks:} Hierarchical Split Conformal (3-seed mean, pooled-CDF finite-sample level): 30/70 ($D_{\mathrm{cal}}=9$, $\alpha=10\%$, level $1.000$): \HcaSplitNineTenFpr\% / \HcaSplitNineTenRec\%; 50/50 ($D_{\mathrm{cal}}=6$, $\alpha=20\%$, level $0.933$): \HcaSplitSixTwentyFpr\% / \HcaSplitSixTwentyRec\%; 30/70 ($D_{\mathrm{cal}}=9$, $\alpha=20\%$, level $0.889$): \textbf{\HcaSplitNineTwentyFpr\%} / \textbf{\HcaSplitNineTwentyRec\%}. \textbf{Finite-sample adjusted Nested LODO} (Proposition~S1(3), $u = \frac{14}{13}(1 - 0.10) = \HcaFsAdjU{}$, mean $q = \HcaFsAdjThr{}$): mean FPR \textbf{\HcaFsAdjFpr\%} (max donor \HcaFsAdjMaxFpr\%, all 14 donors $< 10\%$) / Atrial CM recall \HcaFsAdjRec\%.}
+\parbox{0.94\linewidth}{\footnotesize\textbf{HCA heart ($D_{\mathrm{ref}}=13$) finite-sample adjusted checks:} Hierarchical Split Conformal (3-seed mean, pooled-CDF finite-sample level): 30/70 ($D_{\mathrm{cal}}=9$, $\alpha=10\%$, level $1.000$): \HcaSplitNineTenFpr\% / \HcaSplitNineTenRec\%; 50/50 ($D_{\mathrm{cal}}=6$, $\alpha=20\%$, level $0.933$): \HcaSplitSixTwentyFpr\% / \HcaSplitSixTwentyRec\%; 30/70 ($D_{\mathrm{cal}}=9$, $\alpha=20\%$, level $0.889$): \textbf{\HcaSplitNineTwentyFpr\%} / \textbf{\HcaSplitNineTwentyRec\%}. \textbf{Finite-sample adjusted Nested LODO} under Proposition~\ref{prop:supp_props}, Part~3 ($u = \frac{14}{13}(1 - 0.10) = \HcaFsAdjU{}$, mean $q = \HcaFsAdjThr{}$): mean FPR \textbf{\HcaFsAdjFpr\%} (max donor \HcaFsAdjMaxFpr\%, all 14 donors $< 10\%$) and Atrial CM recall \HcaFsAdjRec\%.}
 \end{table}
 
 \begin{table}[!h]
 \centering
-\caption{Three-way refit-PCA multi-donor scaling stability at fixed $D$ (locked eligible donor pools; PCA and HVGs refitted inside every fold at every $N_{\mathrm{ref}}$, $\alpha = 10\%$, 3 repeats per donor). Comparing Cell LOO, out-of-sample 80/20 inductive Split-Cell Conformal, and Nested LODO separates low-$N$ in-sample PCA under-firing (Cell LOO) from Corollary~1's cross-donor FPR inflation above 10\% (Split-Cell across all four separate-lane cohorts).}
+\caption{Three-way refit-PCA multi-donor scaling stability at fixed $D_{\mathrm{ref}}$ (locked eligible donor pools; PCA and HVGs refitted inside every fold at every $N_{\mathrm{ref}}$, $\alpha = 10\%$, 3 repeats per donor). Comparing Cell LOO, out-of-sample 80/20 inductive split-cell conformal calibration, and Nested LODO separates low-$N_{\mathrm{ref}}$ in-sample PCA conservatism (Cell LOO) from Corollary~1's cross-donor FPR inflation above 10\% (Split-Cell across all four separately profiled cohorts).}
 \label{tab:supp_stability}
 \footnotesize
 \setlength{\tabcolsep}{3.0pt}
 \begin{tabular}{@{}lrrrrrrrr@{}}
 \toprule
-Cohort & Fixed $D$ & $N_{\mathrm{ref}}$ & Cell FPR & Split-Cell FPR & LODO FPR & LODO Rec. & Cell $q_{90}$ & LODO $q_{90}$ \\
+Cohort & Fixed $D_{\mathrm{ref}}$ & $N_{\mathrm{ref}}$ & Cell FPR & Split-Cell FPR & LODO FPR & LODO Rec. & Cell $q_{90}$ & LODO $q_{90}$ \\
  & & & (\%) & (80/20, \%) & (\%) & (\%) & & \\
 \midrule
 \multirow{3}{*}{Baron pancreas} & 3 & 300 & \BaronStabCellLow{} & \BaronStabSplitLow{} & \BaronStabLodoLow{} & \BaronStabLodoRecLow{} & \BaronStabCellQLow{} & \BaronStabLodoQLow{} \\
@@ -804,7 +805,7 @@ Reference donors $D$ & \multicolumn{3}{c}{HCA heart nuclei} & \multicolumn{3}{c}
 \FloatBarrier
 \begin{table}[!h]
 \centering
-\caption{Top: Single-fold wall-clock runtime across the five real cohorts (median [min--max] for end-to-end $D_{\mathrm{eff}}$; the Nested LODO column covers the full two-axis pipeline alongside inner-fold diagonal Mahalanobis and Mondrian calibration where annotated). Middle: Real 14-donor HCA heart nuclei ($D_{\mathrm{ref}} = 13$) Euclidean $k$-NN Exact LODO versus donor-grouped $K$-fold CV ($K = 7, 5$; 14-fold mean wall time). Bottom: Warmed-up $10\text{k}$--$100\text{k}$ scalability on synthetic 10\%-density sparse matrices of $1{,}500$ genes ($D = 20$ donors, $2{,}000$ queries, single-precision SVD + $K = 10$ nested CV; median of 3 runs on CPU and RTX 4050 CUDA GPU).}
+\caption{Top: Single-fold wall-clock runtime across the five real cohorts (median [min--max] for end-to-end $D_{\mathrm{eff}}$; the Nested LODO column covers the full two-axis pipeline alongside inner-fold diagonal Mahalanobis and Mondrian calibration where annotated). Middle: Real 14-donor HCA heart nuclei ($D_{\mathrm{ref}} = 13$) Euclidean $k$-NN Exact LODO versus donor-grouped $K$-fold CV ($K = 7, 5$; 14-fold mean wall time). Bottom: Warmed-up $10\text{k}$--$100\text{k}$ scalability on synthetic 10\%-density sparse matrices of $1{,}500$ genes ($D = 20$ donors, $2{,}000$ queries, single-precision SVD and $K = 10$ nested CV; median of 3 runs on CPU and RTX 4050 CUDA GPU; RSS denotes peak resident set size).}
 \label{tab:supp_runtime}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}

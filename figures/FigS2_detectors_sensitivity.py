@@ -158,7 +158,7 @@ def main() -> None:
         sp.set_edgecolor(INK)
         sp.set_linewidth(0.70)
     ax_c.set_xlabel("Nominal $\\alpha$", fontsize=FS_LABEL)
-    ax_c.set_title("Multi-$\\alpha$ empirical FPR (%)", fontsize=FS_TITLE, pad=6.0)
+    ax_c.set_title("Multi-$\\alpha$ FPR / proxy FPR (%)", fontsize=FS_TITLE, pad=6.0)
     panel_tag(ax_c, "c", dx=-0.42, dy=1.05)
 
     # Panel d: Neighborhood size k in {15, 30, 50}
@@ -232,7 +232,7 @@ def main() -> None:
         ("HCA_Heart_Nuclei", "Atrial_Cardiomyocyte", "HCA\nAtrial CM"),
         ("Kang_PBMC", "B", "Kang\nB cells"),
         ("Kang_PBMC", "NK", "Kang\nNK (sister)"),
-        ("Kang_PBMC", "CD14+Mono", "Kang\nCD14+ Mono"),
+        ("Kang_PBMC", "CD14+Mono", "Kang\nCD14+Mono"),
     ]
     xl = np.arange(len(lineages))
     wl = 0.34

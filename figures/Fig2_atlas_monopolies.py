@@ -186,7 +186,7 @@ def main() -> None:
     m_en_nuc = (h_ct == "Endothelial") & (h_src == "Nuclei")
     m_en_cd = (h_ct == "Endothelial") & (h_src != "Nuclei")
     ax_d.text(float(np.median(hx[m_en_nuc])) + 1.1, float(np.median(hy[m_en_nuc])) - 0.1, "Endo. (Nuc.)", ha="center", va="center", fontsize=FS_TICK, fontweight="bold", color=INK, bbox=wb_d, zorder=5)
-    ax_d.text(float(np.median(hx[m_en_cd])), float(np.median(hy[m_en_cd])) - 1.1, "Endo. (CD45+)", ha="center", va="center", fontsize=FS_TICK, fontweight="bold", color=INK, bbox=wb_d, zorder=5)
+    ax_d.text(float(np.median(hx[m_en_cd])), float(np.median(hy[m_en_cd])) - 1.1, "Endo. (CD45+/Cells)", ha="center", va="center", fontsize=FS_TICK, fontweight="bold", color=INK, bbox=wb_d, zorder=5)
     ax_d.set_title("HCA heart: cell types", fontsize=FS_TITLE)
     panel_tag(ax_d, "d", dx=-0.04, dy=1.02)
 

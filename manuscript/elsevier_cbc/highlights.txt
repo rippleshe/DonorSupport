@@ -1,5 +1,5 @@
 Single-donor scaling inflates FPR in 26/26 separate donors (fixed basis; 21/26 refit)
 Fixed-basis manifold contraction explains why denser fixed-D atlases worsen FPR
-Query-time Hill-2 support D_eff(x) exposes donor gaps hidden behind high accuracy
-Equal-budget gating shows D_eff(x) keeps autonomous novel recall over label votes
-Nested LODO lowers 34-donor MAE from 10% (6.7 to 5.1 pp) and holds 7-8x mean FPR
+Query-time donor diversity (D_eff) exposes donor gaps hidden behind high accuracy
+At equal review budgets, D_eff keeps higher Q2 novel recall than VoteConf
+Nested LODO cuts 34-donor MAE (6.7 to 5.1 pp) and holds mean FPR over 7-8x growth

@@ -63,7 +63,7 @@ def main() -> None:
     ]
     strat_bars = [
         ("D_eff", C_PASS, "$D_{\\mathrm{eff}}(x)$ (donor support)"),
-        ("VoteConf", C_GRAY_DARK, "VoteConf (query label)"),
+        ("VoteConf", C_GRAY_DARK, "VoteConf (unweighted)"),
         ("CorrDelta", C_GRAY_LIGHT, "CorrDelta (SingleR-style)"),
     ]
 
@@ -78,7 +78,7 @@ def main() -> None:
     for ax in (ax_a, ax_b):
         ax.axvline(2.50, color="#B8C2CC", ls=":", lw=0.85, zorder=1)
 
-    ax_a.axhline(50.0, color=INK, ls="--", lw=0.85, label="Reference (50% / 100%)", zorder=1.5)
+    ax_a.axhline(50.0, color=INK, ls="--", lw=0.85, label="Random (50%) / Full (100%)", zorder=1.5)
     ax_b.axhline(100.0, color=INK, ls="--", lw=0.85, zorder=1.5)
 
     for s_i, (st_key, col, lbl) in enumerate(strat_bars):
@@ -129,8 +129,8 @@ def main() -> None:
     l_top = l_top[1:] + [l_top[0]]
     fig.legend(
         handles=h_top, labels=l_top,
-        loc="upper center", bbox_to_anchor=(0.535, 0.985),
-        ncol=4, fontsize=FS_TICK, frameon=False, columnspacing=1.10, handlelength=1.25,
+        loc="upper center", bbox_to_anchor=(0.530, 0.985),
+        ncol=4, fontsize=FS_TICK, frameon=False, columnspacing=0.85, handlelength=1.15,
     )
 
     fig.savefig(FIG_DIR / "Fig3_orthogonality_integration.pdf")

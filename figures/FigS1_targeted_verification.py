@@ -1,9 +1,9 @@
-"""Supplementary Figure S1: Theoretical Mechanism, Causal Dissection, iLISI Concordance, and Four-Quadrant Plane.
+"""Supplementary Figure S1: Theoretical Mechanism, Density-vs-Calibration Dissection, iLISI Concordance, and Four-Quadrant Plane.
 
 Clean 2x2 Elsevier CBC layout (unified 8.0-10.5 pt pure-black Arial, global terracotta/steel-blue/teal
 semantic color lock, zero callout boxes):
   a: Controlled low-D manifold-shift phase heatmap (Theorem 1: m=3 in R^30, Delta_donor/sigma_perp x N_ref).
-  b: Two-arm causal dissection at D=1 across all five cohorts (Arm A: grow N_ref vs. Arm B: grow N_cal).
+  b: Two-arm density-vs-calibration dissection at D=1 across all five cohorts (Arm A: grow N_ref vs. Arm B: grow N_cal).
   c: Adaptive-median D_eff(x) vs. official harmonypy donor-iLISI (perplexity=30) concordance hexbin.
   d: Real four-quadrant decision plane on running example Baron human4 (nested 30D PCA LODO, Q1-Q4).
 """
@@ -107,7 +107,7 @@ def main() -> None:
     style_colorbar(cb_a, "FPR (%)", ticks=[0, 10, 50, 100], labelpad=2.5)
 
     # ==================================================================
-    # Panel b: Two-Arm Causal Dissection at D = 1 (Arm A vs. Arm B)
+    # Panel b: Two-Arm Density vs. Calibration Dissection at D = 1
     # ==================================================================
     ax_b = fig.add_subplot(outer[0, 1])
     style_open_axes(ax_b, grid_axis="x")
@@ -157,7 +157,7 @@ def main() -> None:
     ax_b.set_xlim(-4.5, 24.5)
     ax_b.set_xticks([0, 5, 10, 15, 20])
     ax_b.set_xlabel("$\\Delta$FPR under $D = 1$ (pp)", fontsize=FS_LABEL)
-    ax_b.set_title("Two-arm causal dissection ($D = 1$)", fontsize=FS_TITLE, pad=7.0)
+    ax_b.set_title("Density vs. calibration dissection ($D = 1$)", fontsize=FS_TITLE, pad=7.0)
     ax_b.legend(loc="lower right", fontsize=FS_TICK, frameon=False, borderaxespad=0.20, handlelength=1.25)
     panel_tag(ax_b, "b", dx=-0.26, dy=1.06)
 
@@ -244,7 +244,7 @@ def main() -> None:
     ax_d.set_xticks([1.0, 1.5, 2.0, 2.5, 3.0])
     ax_d.set_yticks([10, 15, 20, 25])
     ax_d.set_xlabel("Local effective donor support $D_{\\mathrm{eff}}(x)$", fontsize=FS_LABEL)
-    ax_d.set_ylabel("30D $k$-NN anomaly score $s(x)$", fontsize=FS_LABEL)
+    ax_d.set_ylabel("30D $k$-NN anomaly score $s(x;\\mathcal{R})$", fontsize=FS_LABEL)
     ax_d.set_title("Four-quadrant triage (Baron human4)", fontsize=FS_TITLE, pad=36.0)
     ax_d.legend(
         handles=[sc_kn, sc_nv, l_lod, l_cel, l_sup],

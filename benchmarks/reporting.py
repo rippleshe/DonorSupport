@@ -496,6 +496,7 @@ def main() -> None:
     # De-confounding & disease-shift checks
     macros["LeeSevCellMean"] = _fmt(float(sev_df["cell_flag_pct"].mean()))
     macros["LeeSevLodoMean"] = _fmt(float(sev_df["lodo_flag_pct"].mean()))
+    macros["LeeSevLodoMed"] = _fmt(float(sev_df["lodo_flag_pct"].median()))
     macros["LeeSevLodoMin"] = _fmt(float(sev_df["lodo_flag_pct"].min()))
     macros["LeeSevLodoMax"] = _fmt(float(sev_df["lodo_flag_pct"].max()))
     macros["LeeSevQTwoMean"] = _fmt(float(sev_df["q2_supported_flag_pct"].mean()))

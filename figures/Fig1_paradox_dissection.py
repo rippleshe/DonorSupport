@@ -5,8 +5,8 @@ terracotta / steel-blue semantic lock):
   Top Row (a-c): 3-panel Baron pancreatic beta-cell 2D PCA contour contraction (D=1 N=100 ->
                  D=1 N=600 -> D=3 N=600), illustrating geometric threshold shrinkage directly.
   Bottom Row (d): Full-width 5-cohort D x N_ref FPR phase matrix (spacious pure-color tiles across
-                  all 34 donors; exact numeric cells in Supplementary Table S3; two-arm causal
-                  dissection Arm A vs. Arm B in Supplementary Fig. S1b).
+                  all 34 donors; exact numeric cells in Supplementary Table S3; two-arm density vs.
+                  calibration dissection Arm A vs. Arm B in Supplementary Fig. S1b).
 """
 
 from __future__ import annotations
@@ -112,9 +112,9 @@ def main() -> None:
     ax_b.set_xlim(xlim); ax_b.set_ylim(ylim)
     ax_b.set_yticklabels([])
     ax_b.set_xlabel("Beta-cell PC 1")
-    ax_b.set_title("Same donor, $6\\times$ cells ($N = 600$)", fontsize=FS_TITLE)
+    ax_b.set_title("Same donor, $6\\times$ ($N = 600$)", fontsize=FS_TITLE)
     ax_b.text(0.05, 0.05, f"FPR = {fpr_l:.1f}%", transform=ax_b.transAxes, ha="left", va="bottom", fontsize=FS_TICK, color=INK)
-    panel_tag(ax_b, "b", dx=-0.05, dy=1.06)
+    panel_tag(ax_b, "b", dx=-0.09, dy=1.06)
 
     ax_c = fig.add_subplot(gs_top[0, 2])
     _style_boxed_frame(ax_c)
@@ -127,7 +127,7 @@ def main() -> None:
     ax_c.set_xlabel("Beta-cell PC 1")
     ax_c.set_title("3 donors, same budget ($D = 3$)", fontsize=FS_TITLE)
     ax_c.text(0.05, 0.05, f"FPR = {fpr_3:.1f}%", transform=ax_c.transAxes, ha="left", va="bottom", fontsize=FS_TICK, color=INK)
-    panel_tag(ax_c, "c", dx=-0.05, dy=1.06)
+    panel_tag(ax_c, "c", dx=-0.09, dy=1.06)
 
     l_q100 = plt.Line2D([], [], color=INK, ls="--", lw=1.25)
     l_q600 = plt.Line2D([], [], color=C_FAIL, ls="-", lw=1.55)
@@ -206,7 +206,7 @@ def main() -> None:
     p_last = last_ax.get_position()
     cax = fig.add_axes([p_last.x1 + 0.015, p_last.y0, 0.016, p_last.height])
     cb = fig.colorbar(im_ref, cax=cax)
-    style_colorbar(cb, "FPR (%)", ticks=[5, 10, 20, 30, 45], labelpad=3.5)
+    style_colorbar(cb, "FPR / proxy FPR (%)", ticks=[5, 10, 20, 30, 45], labelpad=3.5)
     # Mark nominal 10% reference level across colorbar for immediate visual anchoring
     cb.ax.axhline(10.0, color=INK, lw=1.25, zorder=10)
     for t_lbl in cb.ax.get_yticklabels():

@@ -73,11 +73,11 @@ def main() -> None:
     plt_hlth_vals = plt_def[plt_def["group"].str.startswith("Healthy_LODO_")]["flag_rate_pct"].to_numpy(dtype=float)
 
     cohorts_a = [
-        ("Baron_Pancreas", "Baron\n($D = 4$)"),
-        ("HCA_Heart_Nuclei", "HCA heart\n($D = 14$)"),
-        ("Lee2020_Healthy_PBMC", "Lee Healthy\n($D = 4$)"),
-        ("Lee2020_Mild_PBMC", "Lee Mild\n($D = 4$)"),
-        ("Kang_PBMC", "Kang PBMC\n($D = 8$)"),
+        ("Baron_Pancreas", "Baron\n($D_{\\mathrm{tot}} = 4$)"),
+        ("HCA_Heart_Nuclei", "HCA heart\n($D_{\\mathrm{tot}} = 14$)"),
+        ("Lee2020_Healthy_PBMC", "Lee Healthy\n($D_{\\mathrm{tot}} = 4$)"),
+        ("Lee2020_Mild_PBMC", "Lee Mild\n($D_{\\mathrm{tot}} = 4$)"),
+        ("Kang_PBMC", "Kang PBMC\n($D_{\\mathrm{tot}} = 8$)"),
     ]
     x1 = np.arange(len(cohorts_a))
     w1 = 0.34
@@ -136,7 +136,7 @@ def main() -> None:
     h_offs = np.linspace(-0.08, 0.08, plt_hlth_vals.size)
     h_ord = np.argsort(plt_hlth_vals)
     ax_a2.scatter(
-        0.0 + h_offs, plt_hlth_vals[h_ord], s=26, c=C_PASS,
+        0.0 + h_offs, plt_hlth_vals[h_ord], s=26, c=C_NOVEL,
         edgecolors=INK, linewidths=0.55, zorder=4.2,
     )
     med_h = float(np.median(plt_hlth_vals))
@@ -165,7 +165,7 @@ def main() -> None:
     ax_a2.set_ylim(0, 102.0)
     ax_a2.set_yticks([0, 25, 50, 75, 100])
     ax_a2.set_ylabel("Flagged (%)", fontsize=FS_LABEL, labelpad=2.5)
-    ax_a2.set_title("Per-patient COVID shift", fontsize=FS_TITLE, pad=7.0)
+    ax_a2.set_title("Per-patient COVID-19 shift", fontsize=FS_TITLE, pad=7.0)
 
     # Single unified frameless legend across top of figure for Row a
     h_med = plt.Line2D([], [], color=INK, lw=1.7)
@@ -185,11 +185,11 @@ def main() -> None:
     ax_b.axhline(10.0, color=INK, ls="--", lw=0.85, zorder=1.5)
 
     stab_cohorts = [
-        ("Baron_Pancreas", "Baron\n($D = 3$)"),
-        ("HCA_Heart_Nuclei", "HCA heart\n($D = 10$)"),
-        ("Lee2020_Healthy_PBMC", "Lee Healthy\n($D = 3$)"),
-        ("Lee2020_Mild_PBMC", "Lee Mild\n($D = 3$)"),
-        ("Kang_PBMC", "Kang PBMC\n($D = 6$)"),
+        ("Baron_Pancreas", "Baron\n($D_{\\mathrm{ref}} = 3$)"),
+        ("HCA_Heart_Nuclei", "HCA heart\n($D_{\\mathrm{ref}} = 10$)"),
+        ("Lee2020_Healthy_PBMC", "Lee Healthy\n($D_{\\mathrm{ref}} = 3$)"),
+        ("Lee2020_Mild_PBMC", "Lee Mild\n($D_{\\mathrm{ref}} = 3$)"),
+        ("Kang_PBMC", "Kang PBMC\n($D_{\\mathrm{ref}} = 6$)"),
     ]
     method_specs = [
         ("cell_fpr_pct", C_FAIL, "Cell LOO (7–8$\\times$)"),
@@ -230,7 +230,7 @@ def main() -> None:
     ax_b.set_ylim(0, 26.5)
     ax_b.set_yticks([0, 5, 10, 15, 20, 25])
     ax_b.set_ylabel("Known-cell / proxy FPR (%)", fontsize=FS_LABEL)
-    ax_b.set_title("Refit-PCA 7–8$\\times$ reference scaling stability at fixed $D$ ($\\alpha = 10\\%$)", fontsize=FS_TITLE, pad=7.0)
+    ax_b.set_title("Refit-PCA 7–8$\\times$ reference scaling stability at fixed $D_{\\mathrm{ref}}$ ($\\alpha = 10\\%$)", fontsize=FS_TITLE, pad=7.0)
     panel_tag(ax_b, "b", dx=-0.085, dy=1.08)
 
     fig.savefig(FIG_DIR / "Fig4_lodo_calibration.pdf")

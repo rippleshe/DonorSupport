@@ -97,9 +97,10 @@ def main() -> None:
     )
     h_q1 = plt.Line2D([], [], color=INK, ls="--", lw=1.15, label="$q_{90}$ ($N=100$)")
     h_q6 = plt.Line2D([], [], color=C_FAIL, ls="-", lw=1.65, label="$q_{90}$ ($N=600$)")
+    h_acc = plt.Line2D([], [], color="none", marker="o", ms=4.8, markerfacecolor="none", markeredgecolor=C_PASS, markeredgewidth=0.9, label="Accepted")
     h_fp = plt.Line2D([], [], color="none", marker="^", ms=5.2, markerfacecolor=C_FAIL, markeredgecolor=INK, markeredgewidth=0.4, label="False novel")
     ax1.legend(
-        handles=[h_q1, h_q6, h_fp],
+        handles=[h_q1, h_q6, h_acc, h_fp],
         loc="lower center", bbox_to_anchor=(0.50, 1.01),
         ncol=2, fontsize=GA_TICK, frameon=False,
         handlelength=1.25, handletextpad=0.30, columnspacing=0.75, borderaxespad=0.0,
@@ -176,8 +177,8 @@ def main() -> None:
     ax3.set_ylim(7.0, 25.0)
     ax3.set_xticks([1.0, 1.5, 2.0, 2.5, 3.0])
     ax3.set_xlabel("Local effective donor support $D_{\\mathrm{eff}}(x)$", fontsize=GA_LABEL)
-    ax3.set_ylabel("30D $k$-NN anomaly score $s(x)$", fontsize=GA_LABEL)
-    ax3.set_title("3. Nested LODO & 4-quadrant rule", fontsize=GA_TITLE, fontweight="bold", pad=34.0)
+    ax3.set_ylabel("30D $k$-NN anomaly score $s(x;\\mathcal{R})$", fontsize=GA_LABEL)
+    ax3.set_title("3. Nested LODO and four-quadrant triage", fontsize=GA_TITLE, fontweight="bold", pad=34.0)
 
     h_kn = plt.Line2D([], [], color="none", marker="o", ms=4.5, markerfacecolor="#94A9BF", markeredgecolor="none", label="Known")
     h_nv = plt.Line2D([], [], color="none", marker="^", ms=5.0, markerfacecolor=C_NOVEL, markeredgecolor=INK, markeredgewidth=0.4, label="Unseen")
